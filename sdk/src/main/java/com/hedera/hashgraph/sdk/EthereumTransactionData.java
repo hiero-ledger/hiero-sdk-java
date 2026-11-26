@@ -106,6 +106,7 @@ public abstract class EthereumTransactionData {
         byte[] signature = ecdsaKey.sign(message);
         byte[] r = Arrays.copyOfRange(signature, 0, 32);
         byte[] s = Arrays.copyOfRange(signature, 32, 64);
+
         int recoveryId = ecdsaKey.getRecoveryId(r, s, message);
         return new SignatureData(r, s, recoveryId);
     }

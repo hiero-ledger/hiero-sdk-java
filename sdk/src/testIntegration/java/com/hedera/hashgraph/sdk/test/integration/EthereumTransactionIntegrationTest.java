@@ -11,6 +11,7 @@ import com.hedera.hashgraph.sdk.ContractExecuteTransaction;
 import com.hedera.hashgraph.sdk.ContractFunctionParameters;
 import com.hedera.hashgraph.sdk.ContractId;
 import com.hedera.hashgraph.sdk.EthereumTransaction;
+import com.hedera.hashgraph.sdk.EthereumTransactionDataEip1559;
 import com.hedera.hashgraph.sdk.FileCreateTransaction;
 import com.hedera.hashgraph.sdk.FileDeleteTransaction;
 import com.hedera.hashgraph.sdk.FileId;
@@ -225,6 +226,72 @@ public class EthereumTransactionIntegrationTest {
                             s));
 
             EthereumTransaction ethereumTransaction = new EthereumTransaction().setEthereumData(ethereumData);
+            var ethereumTransactionResponse = ethereumTransaction.execute(testEnv.client);
+            var ethereumTransactionRecord = ethereumTransactionResponse.getRecord(testEnv.client);
+
+            assertThat(ethereumTransactionRecord.contractFunctionResult.signerNonce)
+                    .isEqualTo(1);
+
+            new ContractDeleteTransaction()
+                    .setTransferAccountId(testEnv.operatorId)
+                    .setContractId(contractId)
+                    .execute(testEnv.client)
+                    .getReceipt(testEnv.client);
+
+            new FileDeleteTransaction()
+                    .setFileId(fileId)
+                    .execute(testEnv.client)
+                    .getReceipt(testEnv.client);
+        }
+    }
+
+    @Test
+    void ethereumTransactionWithEthereumDataEip1559() throws Exception {
+        try (var testEnv = new IntegrationTestEnv(1)) {
+            var privateKey = PrivateKey.generateECDSA();
+            var newAccountAliasId = privateKey.toAccountId(0, 0);
+
+            new TransferTransaction()
+                    .addHbarTransfer(testEnv.operatorId, new Hbar(1).negated())
+                    .addHbarTransfer(newAccountAliasId, new Hbar(1))
+                    .execute(testEnv.client)
+                    .getReceipt(testEnv.client);
+
+            var fileCreateTransactionResponse = new FileCreateTransaction()
+                    .setKeys(testEnv.operatorKey)
+                    .setContents(SMART_CONTRACT_BYTECODE)
+                    .execute(testEnv.client);
+
+            var fileId = Objects.requireNonNull(fileCreateTransactionResponse.getReceipt(testEnv.client).fileId);
+
+            var contractCreateTransactionResponse = new ContractCreateTransaction()
+                    .setAdminKey(testEnv.operatorKey)
+                    .setGas(400000)
+                    .setConstructorParameters(new ContractFunctionParameters().addString("Hello from Hedera."))
+                    .setBytecodeFileId(fileId)
+                    .setContractMemo("[e2e::ContractCreateTransaction]")
+                    .execute(testEnv.client);
+
+            var contractId =
+                    Objects.requireNonNull(contractCreateTransactionResponse.getReceipt(testEnv.client).contractId);
+
+            var ethereumData = new EthereumTransactionDataEip1559()
+                    .setChainId(298L)
+                    .setNonce(0)
+                    .setMaxPriorityGas(0)
+                    .setMaxGas(2_000_0000_00000L)
+                    .setGasLimit(3_5000_00)
+                    .setTo(Hex.decode(contractId.toEvmAddress()))
+                    .setValue(BigInteger.ZERO)
+                    .setCallData(new ContractExecuteTransaction()
+                            .setFunction("setMessage", new ContractFunctionParameters().addString("new message"))
+                            .getFunctionParameters()
+                            .toByteArray())
+                    .sign(privateKey);
+
+            EthereumTransaction ethereumTransaction = new EthereumTransaction()
+                    .setMaxTransactionFee(Hbar.from(500))
+                    .setEthereumData(ethereumData);
             var ethereumTransactionResponse = ethereumTransaction.execute(testEnv.client);
             var ethereumTransactionRecord = ethereumTransactionResponse.getRecord(testEnv.client);
 

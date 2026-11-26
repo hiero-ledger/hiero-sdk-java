@@ -7,7 +7,6 @@ import com.esaulpaugh.headlong.rlp.RLPItem;
 import com.esaulpaugh.headlong.util.Integers;
 import com.google.common.base.MoreObjects;
 import java.math.BigInteger;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.bouncycastle.util.encoders.Hex;
@@ -160,7 +159,7 @@ public class EthereumTransactionDataEip1559 extends EthereumTransactionData {
                 rlpList.get(5).data(),
                 rlpList.get(6).data(),
                 rlpList.get(7).data(),
-                rlpList.get(8).data(),
+                AccessListItem.accessListBytesFromRlp(rlpList.get(8)),
                 rlpList.get(9).data(),
                 rlpList.get(10).data(),
                 rlpList.get(11).data());
@@ -170,7 +169,16 @@ public class EthereumTransactionDataEip1559 extends EthereumTransactionData {
      * RLP-encode the unsigned payload (9 fields through the access list).
      */
     byte[] toUnsignedRlp() {
-        return RLPEncoder.list(chainId, nonce, maxPriorityGas, maxGas, gasLimit, to, value, callData, accessList);
+        return RLPEncoder.list(
+                chainId,
+                nonce,
+                maxPriorityGas,
+                maxGas,
+                gasLimit,
+                to,
+                value,
+                callData,
+                AccessListItem.accessListRlpObject(accessList));
     }
 
     public byte[] toBytes() {
@@ -185,7 +193,7 @@ public class EthereumTransactionDataEip1559 extends EthereumTransactionData {
                         to,
                         value,
                         callData,
-                        new ArrayList<String>(),
+                        AccessListItem.accessListRlpObject(accessList),
                         recoveryId,
                         r,
                         s));
