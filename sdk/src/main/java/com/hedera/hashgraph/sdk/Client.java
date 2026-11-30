@@ -401,7 +401,7 @@ public final class Client implements AutoCloseable {
         Objects.requireNonNull(executor, "executor must not be null");
         Objects.requireNonNull(network, "network must not be null");
         Objects.requireNonNull(mirrorNetwork, "mirrorNetwork must not be null");
-        var shardRealm = resolveNetworkShardRealm(network.getNetwork());
+        var referenceId = resolveNetworkShardRealm(network.getNetwork());
         return new Client(
                 executor,
                 network,
@@ -409,8 +409,8 @@ public final class Client implements AutoCloseable {
                 networkUpdateInitialDelay,
                 shouldShutdownExecutor,
                 networkUpdatePeriod,
-                shardRealm.shard,
-                shardRealm.realm);
+                referenceId.shard,
+                referenceId.realm);
     }
 
     /**
@@ -1729,42 +1729,28 @@ public final class Client implements AutoCloseable {
     }
 
     /**
-     * Resolves the shard and realm of a network by verifying that every node belongs to the same one.
+     * Resolves the accountId with shard and realm of a network by verifying that every node belongs to the same one.
      *
      * @param networkMap the map of node IDs to node addresses that make up the network.
-     * @return the shard and realm shared by all nodes, or {@link ShardRealm#DEFAULT} if the map is empty
+     * @return the shard and realm shared by all nodes, or {@link AccountId} with shard/realm as 0 if the map is empty
      */
-    private static ShardRealm resolveNetworkShardRealm(Map<String, AccountId> networkMap) {
+    private static AccountId resolveNetworkShardRealm(Map<String, AccountId> networkMap) {
         Objects.requireNonNull(networkMap, "networkMap must not be null");
 
-        ShardRealm networkShardRealm = null;
+        AccountId referenceId = null;
         for (var entry : networkMap.entrySet()) {
             Objects.requireNonNull(entry.getKey(), "networkMap contains a null address");
 
             var nodeAccountId = Objects.requireNonNull(entry.getValue(), "networkMap contains a null nodeAccountId");
-            if (networkShardRealm == null) {
-                networkShardRealm = new ShardRealm(nodeAccountId.shard, nodeAccountId.realm);
-            } else if (networkShardRealm.shard != nodeAccountId.shard
-                    || networkShardRealm.realm != nodeAccountId.realm) {
+            if (referenceId == null) {
+                referenceId = new AccountId(nodeAccountId.shard, nodeAccountId.realm, 0);
+            } else if (referenceId.shard != nodeAccountId.shard || referenceId.realm != nodeAccountId.realm) {
                 throw new IllegalArgumentException(
                         "Network is not valid, all nodes must be in the same shard and realm");
             }
         }
 
-        return networkShardRealm != null ? networkShardRealm : ShardRealm.DEFAULT;
-    }
-
-    /** Represent shard and realm shared by nodes of a valid network */
-    private static class ShardRealm {
-        final long shard;
-        final long realm;
-
-        static final ShardRealm DEFAULT = new ShardRealm(0L, 0L);
-
-        ShardRealm(long shard, long realm) {
-            this.shard = shard;
-            this.realm = realm;
-        }
+        return referenceId != null ? referenceId : new AccountId(0, 0, 0);
     }
 
     static class Operator {
