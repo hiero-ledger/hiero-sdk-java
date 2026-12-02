@@ -2,14 +2,14 @@
 group = "org.hiero"
 
 val bouncycastle = "1.87"
-val grpc = "1.85.1"
+val grpc = "1.86.0"
 val protobuf = "4.36.2"
 val slf4j = "2.0.20"
-val mockito = "5.24.0"
+val mockito = "5.25.0"
 
 dependencies {
     api(platform("org.springframework.boot:spring-boot-dependencies:4.1.2"))
-    api(platform("io.netty:netty-bom:4.2.20.Final"))
+    api(platform("io.netty:netty-bom:4.2.21.Final"))
 }
 
 dependencies.constraints {
@@ -48,11 +48,11 @@ dependencies.constraints {
 
     // Temporary override due to SNYK-JAVA-ORGAPACHETOMCATEMBED-16643259
     // TO BE removed when spring-boot-dependencies gets updated
-    api("org.apache.tomcat.embed:tomcat-embed-core:11.0.27")
-    api("org.springframework:spring-webmvc:7.0.10")
-    api("org.springframework:spring-context:7.0.10")
-    api("org.springframework:spring-web:7.0.10")
-    api("ch.qos.logback:logback-core:1.6.6")
+    api("org.apache.tomcat.embed:tomcat-embed-core:11.0.29")
+    api("org.springframework:spring-webmvc:7.1.0")
+    api("org.springframework:spring-context:7.1.0")
+    api("org.springframework:spring-web:7.1.0")
+    api("ch.qos.logback:logback-core:1.6.8")
 
     tasks.checkVersionConsistency {
         // Versions of additional tools that are not part of the product or test module paths
