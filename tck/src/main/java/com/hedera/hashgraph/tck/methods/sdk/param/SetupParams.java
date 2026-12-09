@@ -16,6 +16,7 @@ public record SetupParams(
         Optional<String> nodeIp,
         Optional<String> nodeAccountId,
         Optional<String> mirrorNetworkIp,
+        Optional<String> mirrorNodeRestUrl,
         String sessionId)
         implements JSONRPC2Param {
     public static SetupParams parse(Map<String, Object> jrpcParams) throws ClassCastException {
@@ -24,6 +25,7 @@ public record SetupParams(
         var parsedNodeIp = Optional.ofNullable((String) jrpcParams.get("nodeIp"));
         var parsedNodeAccountId = Optional.ofNullable((String) jrpcParams.get("nodeAccountId"));
         var parsedMirrorNetworkIp = Optional.ofNullable((String) jrpcParams.get("mirrorNetworkIp"));
+        var parsedMirrorNodeRestUrl = Optional.ofNullable((String) jrpcParams.get("mirrorNodeRestUrl"));
 
         return new SetupParams(
                 parsedOperatorAccountId,
@@ -31,6 +33,7 @@ public record SetupParams(
                 parsedNodeIp,
                 parsedNodeAccountId,
                 parsedMirrorNetworkIp,
+                parsedMirrorNodeRestUrl,
                 JSONRPCParamParser.parseSessionId(jrpcParams));
     }
 }

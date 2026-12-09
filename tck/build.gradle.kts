@@ -10,29 +10,31 @@ description = "Hiero SDK TCK Server"
 version = "0.0.1"
 
 mainModuleInfo {
+    requires("com.hedera.hashgraph.sdk")
     requires("ch.qos.logback.classic")
     requires("ch.qos.logback.core")
+    requires("com.fasterxml.jackson.annotation")
+    requires("com.fasterxml.jackson.core")
+    requires("com.fasterxml.jackson.databind")
     requires("com.thetransactioncompany.jsonrpc2.base")
     requires("com.thetransactioncompany.jsonrpc2.server")
     requires("net.minidev.json.smart")
     requires("org.apache.tomcat.embed.core")
     requires("org.bouncycastle.provider")
-    requires("com.hedera.hashgraph.sdk")
     requires("org.slf4j")
     requires("spring.boot")
     requires("spring.boot.autoconfigure")
     requires("spring.context")
     requires("spring.web")
     requires("spring.webmvc")
-    requires("com.fasterxml.jackson.databind")
-    requires("com.fasterxml.jackson.annotation")
-    requires("com.fasterxml.jackson.core")
     requiresStatic("org.jspecify")
+
     runtimeOnly("io.grpc.netty.shaded")
     runtimeOnly("spring.boot.starter.web")
 }
 
 testModuleInfo {
+    requires("jdk.httpserver")
     requires("org.junit.jupiter.api")
     requires("org.mockito")
     requires("org.mockito.junit.jupiter")
