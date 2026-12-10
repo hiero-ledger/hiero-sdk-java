@@ -3,6 +3,7 @@ package com.hedera.hashgraph.sdk;
 
 import com.google.protobuf.ByteString;
 import com.google.protobuf.InvalidProtocolBufferException;
+import com.google.protobuf.UInt64Value;
 import com.hedera.hashgraph.sdk.proto.ClprServiceGrpc;
 import com.hedera.hashgraph.sdk.proto.ClprSubmitBundleTransactionBody;
 import com.hedera.hashgraph.sdk.proto.TransactionBody;
@@ -27,6 +28,7 @@ import org.jspecify.annotations.Nullable;
 public class ClprSubmitBundleTransaction extends ClprTransaction<ClprSubmitBundleTransaction> {
     private byte @Nullable [] channelId;
     private byte @Nullable [] bundlePayload;
+    private @Nullable Long expectedCachedManifestVersion;
 
     /**
      * Constructor.
@@ -99,6 +101,23 @@ public class ClprSubmitBundleTransaction extends ClprTransaction<ClprSubmitBundl
         return this;
     }
 
+    /** @return the raw unsigned version, or null for a normal bundle submission */
+    public @Nullable Long getExpectedCachedManifestVersion() {
+        return expectedCachedManifestVersion;
+    }
+
+    /**
+     * Requests manifest recovery from this exact cached peer manifest version.
+     *
+     * @param version the raw uint64 version, or null to omit the recovery field
+     * @return {@code this}
+     */
+    public ClprSubmitBundleTransaction setExpectedCachedManifestVersion(@Nullable Long version) {
+        requireNotFrozen();
+        expectedCachedManifestVersion = version;
+        return this;
+    }
+
     ClprSubmitBundleTransactionBody.Builder build() {
         var builder = ClprSubmitBundleTransactionBody.newBuilder();
         if (channelId != null) {
@@ -106,6 +125,9 @@ public class ClprSubmitBundleTransaction extends ClprTransaction<ClprSubmitBundl
         }
         if (bundlePayload != null) {
             builder.setBundlePayload(ByteString.copyFrom(bundlePayload));
+        }
+        if (expectedCachedManifestVersion != null) {
+            builder.setExpectedCachedManifestVersion(UInt64Value.of(expectedCachedManifestVersion));
         }
         return builder;
     }
@@ -116,6 +138,9 @@ public class ClprSubmitBundleTransaction extends ClprTransaction<ClprSubmitBundl
             channelId = body.getChannelId().toByteArray();
         }
         bundlePayload = body.getBundlePayload().toByteArray();
+        expectedCachedManifestVersion = body.hasExpectedCachedManifestVersion()
+                ? body.getExpectedCachedManifestVersion().getValue()
+                : null;
     }
 
     @Override

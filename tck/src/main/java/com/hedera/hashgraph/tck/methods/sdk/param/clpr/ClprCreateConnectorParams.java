@@ -8,27 +8,27 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Parameters for {@code completeClprConnector}. {@code lockedStake} is a decimal tinybar string.
+ * Parameters for {@code createClprConnector}. {@code lockedStake} is a decimal tinybar string.
  * Hex byte strings have no {@code 0x} prefix.
  */
 @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
-public record ClprCompleteConnectorParams(
+public record ClprCreateConnectorParams(
         Optional<String> channelId,
         Optional<String> connectorId,
         Optional<String> salt,
-        Optional<String> ownershipPrivateKey,
+        Optional<String> identityKey,
         Optional<String> connectorContract,
         Optional<String> adminKey,
         Optional<String> lockedStake,
         Optional<CommonTransactionParams> commonTransactionParams,
         String sessionId)
         implements JSONRPC2Param {
-    public static ClprCompleteConnectorParams parse(Map<String, Object> jrpcParams) throws Exception {
-        return new ClprCompleteConnectorParams(
+    public static ClprCreateConnectorParams parse(Map<String, Object> jrpcParams) throws Exception {
+        return new ClprCreateConnectorParams(
                 Optional.ofNullable((String) jrpcParams.get("channelId")),
                 Optional.ofNullable((String) jrpcParams.get("connectorId")),
                 Optional.ofNullable((String) jrpcParams.get("salt")),
-                Optional.ofNullable((String) jrpcParams.get("ownershipPrivateKey")),
+                Optional.ofNullable((String) jrpcParams.get("identityKey")),
                 Optional.ofNullable((String) jrpcParams.get("connectorContract")),
                 Optional.ofNullable((String) jrpcParams.get("adminKey")),
                 Optional.ofNullable((String) jrpcParams.get("lockedStake")),

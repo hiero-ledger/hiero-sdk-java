@@ -2169,15 +2169,12 @@ public enum Status {
     CLPR_INVALID_SEED_ENDPOINT(ResponseCodeEnum.CLPR_INVALID_SEED_ENDPOINT),
 
     /**
-     * A CLPR Channel with the given channel_id already exists, or (on
-     * registerChannel) the ownership commitment is already registered, either
-     * pending reveal or bound to an existing Channel in any status, including
-     * CLOSED.
+     * A CLPR Channel with the given channel_id already exists.
      */
     CLPR_CHANNEL_ALREADY_EXISTS(ResponseCodeEnum.CLPR_CHANNEL_ALREADY_EXISTS),
 
     /**
-     * The signature on the CLPR channel completion is invalid.
+     * The CLPR connector ownership signature is invalid.
      */
     CLPR_INVALID_SIGNATURE(ResponseCodeEnum.CLPR_INVALID_SIGNATURE),
 
@@ -2239,10 +2236,7 @@ public enum Status {
     CLPR_CONNECTOR_NOT_FOUND(ResponseCodeEnum.CLPR_CONNECTOR_NOT_FOUND),
 
     /**
-     * A Connector with the same (channel_id, connector_id) already exists, or
-     * (on registerConnector) the commitment is already registered, either
-     * pending reveal or already used to create a Connector, including one that
-     * has since been deregistered.
+     * This connector ID has already been registered on the specified channel.
      */
     CLPR_CONNECTOR_ALREADY_EXISTS(ResponseCodeEnum.CLPR_CONNECTOR_ALREADY_EXISTS),
 

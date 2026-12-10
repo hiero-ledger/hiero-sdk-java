@@ -11,7 +11,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-class ClprCloseChannelTransactionTest {
+class ClprDeleteChannelTransactionTest {
     private static final byte[] CHANNEL_ID = bytes32(0x01);
     private static final byte[] COMMITMENT = bytes32(0x02);
 
@@ -30,8 +30,8 @@ class ClprCloseChannelTransactionTest {
         SnapshotMatcher.expect(spawnTestTransaction().toString()).toMatchSnapshot();
     }
 
-    private ClprCloseChannelTransaction spawnTestTransaction() {
-        return prepare(new ClprCloseChannelTransaction()
+    private ClprDeleteChannelTransaction spawnTestTransaction() {
+        return prepare(new ClprDeleteChannelTransaction()
                         .setChannelId(CHANNEL_ID)
                         .setOwnershipCommitment(COMMITMENT))
                 .freeze()
@@ -41,7 +41,7 @@ class ClprCloseChannelTransactionTest {
     @Test
     void shouldBytes() throws Exception {
         var tx = spawnTestTransaction();
-        var tx2 = (ClprCloseChannelTransaction) Transaction.fromBytes(tx.toBytes());
+        var tx2 = (ClprDeleteChannelTransaction) Transaction.fromBytes(tx.toBytes());
         assertThat(tx2.toString()).isEqualTo(tx.toString());
         assertThat(tx2.getChannelId()).isEqualTo(CHANNEL_ID);
         assertThat(tx2.getOwnershipCommitment()).isEqualTo(COMMITMENT);
@@ -49,30 +49,30 @@ class ClprCloseChannelTransactionTest {
 
     @Test
     void shouldBytesNoSetters() throws Exception {
-        var tx2 = (ClprCloseChannelTransaction) Transaction.fromBytes(new ClprCloseChannelTransaction().toBytes());
+        var tx2 = (ClprDeleteChannelTransaction) Transaction.fromBytes(new ClprDeleteChannelTransaction().toBytes());
         assertThat(tx2.getChannelId()).isNull();
         assertThat(tx2.getOwnershipCommitment()).isNull();
     }
 
     @Test
     void commitmentIsOptional() {
-        var tx = prepare(new ClprCloseChannelTransaction().setChannelId(CHANNEL_ID))
+        var tx = prepare(new ClprDeleteChannelTransaction().setChannelId(CHANNEL_ID))
                 .freeze();
         assertThat(tx.getOwnershipCommitment()).isNull();
     }
 
     @Test
     void requiresChannelId() {
-        assertThatThrownBy(() -> prepare(new ClprCloseChannelTransaction().setOwnershipCommitment(COMMITMENT))
+        assertThatThrownBy(() -> prepare(new ClprDeleteChannelTransaction().setOwnershipCommitment(COMMITMENT))
                         .freeze())
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage(
-                        "ClprCloseChannelTransaction: 'channelId' must be explicitly set before freezing or executing.");
+                        "ClprDeleteChannelTransaction: 'channelId' must be explicitly set before freezing or executing.");
     }
 
     @Test
     void rejectsWrongLength() {
-        assertThatThrownBy(() -> new ClprCloseChannelTransaction().setChannelId(new byte[0]))
+        assertThatThrownBy(() -> new ClprDeleteChannelTransaction().setChannelId(new byte[0]))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("channelId must be exactly 32 bytes");
     }
@@ -85,7 +85,7 @@ class ClprCloseChannelTransactionTest {
 
     @Test
     void cannotBeScheduled() {
-        assertThatThrownBy(() -> new ClprCloseChannelTransaction()
+        assertThatThrownBy(() -> new ClprDeleteChannelTransaction()
                         .setChannelId(CHANNEL_ID)
                         .schedule())
                 .isInstanceOf(UnsupportedOperationException.class);

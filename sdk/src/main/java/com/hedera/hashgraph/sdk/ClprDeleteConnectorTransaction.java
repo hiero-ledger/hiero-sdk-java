@@ -3,7 +3,7 @@ package com.hedera.hashgraph.sdk;
 
 import com.google.protobuf.ByteString;
 import com.google.protobuf.InvalidProtocolBufferException;
-import com.hedera.hashgraph.sdk.proto.ClprDeregisterConnectorTransactionBody;
+import com.hedera.hashgraph.sdk.proto.ClprDeleteConnectorTransactionBody;
 import com.hedera.hashgraph.sdk.proto.ClprServiceGrpc;
 import com.hedera.hashgraph.sdk.proto.TransactionBody;
 import com.hedera.hashgraph.sdk.proto.TransactionResponse;
@@ -14,15 +14,14 @@ import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Deregisters a CLPR Connector and returns its locked stake only to the named account.
+ * Deletes a CLPR Connector and returns its locked stake only to the named account.
  * <p>
  * The Connector admin key and the explicitly named stake recipient must both sign.
- * The SDK never defaults the recipient. The ownership commitment stays registered,
- * so registering another Connector requires a new salt and Connector ID.
+ * The stake recipient is explicit. Creating another Connector on the Channel requires a new salt and ID.
  * CLPR is off by default and requires the network setting {@code clpr.enabled}.
  * This transaction cannot be scheduled.
  */
-public class ClprDeregisterConnectorTransaction extends ClprTransaction<ClprDeregisterConnectorTransaction> {
+public class ClprDeleteConnectorTransaction extends ClprTransaction<ClprDeleteConnectorTransaction> {
     private byte @Nullable [] channelId;
     private byte @Nullable [] connectorId;
     private @Nullable AccountId stakeRecipient;
@@ -30,7 +29,7 @@ public class ClprDeregisterConnectorTransaction extends ClprTransaction<ClprDere
     /**
      * Constructor.
      */
-    public ClprDeregisterConnectorTransaction() {}
+    public ClprDeleteConnectorTransaction() {}
 
     /**
      * Constructor.
@@ -38,7 +37,7 @@ public class ClprDeregisterConnectorTransaction extends ClprTransaction<ClprDere
      * @param txs Compound list of transaction id's list of (AccountId, Transaction) records
      * @throws InvalidProtocolBufferException when there is an issue with the protobuf
      */
-    ClprDeregisterConnectorTransaction(
+    ClprDeleteConnectorTransaction(
             LinkedHashMap<TransactionId, LinkedHashMap<AccountId, com.hedera.hashgraph.sdk.proto.Transaction>> txs)
             throws InvalidProtocolBufferException {
         super(txs);
@@ -50,7 +49,7 @@ public class ClprDeregisterConnectorTransaction extends ClprTransaction<ClprDere
      *
      * @param txBody protobuf TransactionBody
      */
-    ClprDeregisterConnectorTransaction(TransactionBody txBody) {
+    ClprDeleteConnectorTransaction(TransactionBody txBody) {
         super(txBody);
         initFromTransactionBody();
     }
@@ -70,7 +69,7 @@ public class ClprDeregisterConnectorTransaction extends ClprTransaction<ClprDere
      * @param channelId the 32-byte Channel ID
      * @return {@code this}
      */
-    public ClprDeregisterConnectorTransaction setChannelId(byte[] channelId) {
+    public ClprDeleteConnectorTransaction setChannelId(byte[] channelId) {
         requireNotFrozen();
         this.channelId = ClprOwnership.requireBytes32(channelId, "channelId");
         return this;
@@ -91,7 +90,7 @@ public class ClprDeregisterConnectorTransaction extends ClprTransaction<ClprDere
      * @param connectorId the 32-byte Connector ID
      * @return {@code this}
      */
-    public ClprDeregisterConnectorTransaction setConnectorId(byte[] connectorId) {
+    public ClprDeleteConnectorTransaction setConnectorId(byte[] connectorId) {
         requireNotFrozen();
         this.connectorId = ClprOwnership.requireBytes32(connectorId, "connectorId");
         return this;
@@ -112,14 +111,14 @@ public class ClprDeregisterConnectorTransaction extends ClprTransaction<ClprDere
      * @param stakeRecipient the stake recipient
      * @return {@code this}
      */
-    public ClprDeregisterConnectorTransaction setStakeRecipient(AccountId stakeRecipient) {
+    public ClprDeleteConnectorTransaction setStakeRecipient(AccountId stakeRecipient) {
         requireNotFrozen();
         this.stakeRecipient = Objects.requireNonNull(stakeRecipient, "stakeRecipient must not be null");
         return this;
     }
 
-    ClprDeregisterConnectorTransactionBody.Builder build() {
-        var builder = ClprDeregisterConnectorTransactionBody.newBuilder();
+    ClprDeleteConnectorTransactionBody.Builder build() {
+        var builder = ClprDeleteConnectorTransactionBody.newBuilder();
         if (channelId != null) {
             builder.setChannelId(ByteString.copyFrom(channelId));
         }
@@ -133,7 +132,7 @@ public class ClprDeregisterConnectorTransaction extends ClprTransaction<ClprDere
     }
 
     void initFromTransactionBody() {
-        var body = sourceTransactionBody.getClprDeregisterConnector();
+        var body = sourceTransactionBody.getClprDeleteConnector();
         if (!body.getChannelId().isEmpty()) {
             channelId = body.getChannelId().toByteArray();
         }
@@ -163,11 +162,11 @@ public class ClprDeregisterConnectorTransaction extends ClprTransaction<ClprDere
 
     @Override
     void onFreeze(TransactionBody.Builder bodyBuilder) {
-        bodyBuilder.setClprDeregisterConnector(build());
+        bodyBuilder.setClprDeleteConnector(build());
     }
 
     @Override
     MethodDescriptor<com.hedera.hashgraph.sdk.proto.Transaction, TransactionResponse> getMethodDescriptor() {
-        return ClprServiceGrpc.getDeregisterConnectorMethod();
+        return ClprServiceGrpc.getDeleteConnectorMethod();
     }
 }

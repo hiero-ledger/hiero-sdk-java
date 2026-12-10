@@ -48,6 +48,22 @@ class ClprSubmitBundleTransactionTest {
     }
 
     @Test
+    void preservesAbsentZeroAndMaximumRecoveryVersions() throws Exception {
+        for (Long version : java.util.Arrays.asList(null, 0L, -1L)) {
+            var tx = prepare(new ClprSubmitBundleTransaction()
+                            .setChannelId(CHANNEL_ID)
+                            .setBundlePayload(PAYLOAD)
+                            .setExpectedCachedManifestVersion(version))
+                    .freeze()
+                    .sign(ClprTestSupport.TEST_PRIVATE_KEY);
+            var decoded = (ClprSubmitBundleTransaction) Transaction.fromBytes(tx.toBytes());
+            assertThat(decoded.getExpectedCachedManifestVersion()).isEqualTo(version);
+            assertThat(tx.build().hasExpectedCachedManifestVersion()).isEqualTo(version != null);
+            assertThat(decoded.toBytes()).isEqualTo(tx.toBytes());
+        }
+    }
+
+    @Test
     void shouldBytesNoSetters() throws Exception {
         var tx = new ClprSubmitBundleTransaction();
         assertThat(Transaction.fromBytes(tx.toBytes()).toString()).isEqualTo(tx.toString());

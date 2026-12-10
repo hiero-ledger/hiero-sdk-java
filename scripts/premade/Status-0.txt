@@ -2,7 +2,6 @@
 package com.hedera.hashgraph.sdk;
 
 import com.hedera.hashgraph.sdk.proto.ResponseCodeEnum;
-
 import java.util.Objects;
 
 /**

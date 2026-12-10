@@ -31,7 +31,7 @@ public abstract class ClprTransaction<T extends ClprTransaction<T>> extends Tran
     }
 
     /**
-     * The required fields, by name. A null value is missing; an {@link OwnershipProofState} must be complete.
+     * The required fields, by name. A null value is missing.
      */
     abstract Map<String, @Nullable Object> getRequiredFields();
 
@@ -39,14 +39,11 @@ public abstract class ClprTransaction<T extends ClprTransaction<T>> extends Tran
         return getClass().getSimpleName();
     }
 
-    void requireFields(Map<String, @Nullable Object> fields, String action) {
-        for (var entry : fields.entrySet()) {
-            var value = entry.getValue();
-            if (value instanceof OwnershipProofState proof) {
-                proof.requireComplete(getName());
-            } else if (value == null) {
+    void validateFields() {
+        for (var entry : getRequiredFields().entrySet()) {
+            if (entry.getValue() == null) {
                 throw new IllegalStateException(
-                        getName() + ": '" + entry.getKey() + "' must be explicitly set before " + action + ".");
+                        getName() + ": '" + entry.getKey() + "' must be explicitly set before freezing or executing.");
             }
         }
     }
@@ -54,14 +51,14 @@ public abstract class ClprTransaction<T extends ClprTransaction<T>> extends Tran
     @Override
     public T freezeWith(@Nullable Client client) {
         if (!isFrozen()) {
-            requireFields(getRequiredFields(), "freezing or executing");
+            validateFields();
         }
         return super.freezeWith(client);
     }
 
     @Override
     void onExecute(Client client) {
-        requireFields(getRequiredFields(), "freezing or executing");
+        validateFields();
         super.onExecute(client);
     }
 

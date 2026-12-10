@@ -15,6 +15,7 @@ import java.util.Optional;
 public record ClprSubmitBundleParams(
         Optional<String> channelId,
         Optional<String> bundlePayload,
+        Optional<String> expectedCachedManifestVersion,
         Optional<CommonTransactionParams> commonTransactionParams,
         String sessionId)
         implements JSONRPC2Param {
@@ -22,6 +23,7 @@ public record ClprSubmitBundleParams(
         return new ClprSubmitBundleParams(
                 Optional.ofNullable((String) jrpcParams.get("channelId")),
                 Optional.ofNullable((String) jrpcParams.get("bundlePayload")),
+                Optional.ofNullable((String) jrpcParams.get("expectedCachedManifestVersion")),
                 JSONRPCParamParser.parseCommonTransactionParams(jrpcParams),
                 JSONRPCParamParser.parseSessionId(jrpcParams));
     }

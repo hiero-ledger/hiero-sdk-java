@@ -59,6 +59,35 @@ class ClprMockTest {
     }
 
     @Test
+    void zeroCostManifestRecoveryKeepsItsFlagThroughAsyncPaymentFlow() throws Exception {
+        var requests = new ArrayList<com.hedera.hashgraph.sdk.proto.ClprGetEndpointManifestQuery>();
+        Function<Object, Object> answer = request -> {
+            var query = ((com.hedera.hashgraph.sdk.proto.Query) request).getClprGetEndpointManifest();
+            requests.add(query);
+            return Response.newBuilder()
+                    .setClprGetEndpointManifest(ClprInfoTest.MANIFEST_RESPONSE.toBuilder()
+                            .setHeader(ResponseHeader.newBuilder()
+                                    .setResponseType(query.getHeader().getResponseType())
+                                    .setNodeTransactionPrecheckCode(ResponseCodeEnum.OK)
+                                    .setCost(0)))
+                    .build();
+        };
+        try (var mocker = Mocker.withResponses(List.of(List.of(answer, answer)))) {
+            var info = new ClprGetEndpointManifestQuery()
+                    .setForManifestRecovery(true)
+                    .executeAsync(mocker.client)
+                    .get();
+            assertThat(info.getEndpoints()).hasSize(1);
+        }
+        assertThat(requests)
+                .hasSize(2)
+                .allMatch(com.hedera.hashgraph.sdk.proto.ClprGetEndpointManifestQuery::getForManifestRecovery);
+        assertThat(requests.stream()
+                        .map(query -> query.getHeader().getResponseType().name()))
+                .containsExactly("COST_ANSWER", "ANSWER_ONLY");
+    }
+
+    @Test
     void emptyProofIsSuccessfulRead() throws Exception {
         var response = Response.newBuilder()
                 .setClprGetEndpointManifest(ClprGetEndpointManifestResponse.newBuilder()
@@ -107,23 +136,30 @@ class ClprMockTest {
         });
 
         try (var mocker = Mocker.withResponses(List.of(node))) {
-            new ClprRegisterConnectorTransaction()
+            var key = ClprTestSupport.TEST_PRIVATE_KEY;
+            new ClprCreateConnectorTransaction()
                     .setChannelId(bytes32(1))
-                    .setCommitment(bytes32(2))
+                    .setConnectorId(ClprCreateConnectorTransaction.computeConnectorId(key.getPublicKey(), bytes32(2)))
+                    .setSalt(bytes32(2))
+                    .setIdentityKey(key.getPublicKey())
+                    .setConnectorContract(ContractId.fromString("0.0.500"))
+                    .setAdminKey(key.getPublicKey())
+                    .freezeWith(mocker.client)
+                    .sign(key)
                     .execute(mocker.client);
         }
 
         assertThat(bodies).hasSize(1);
-        assertThat(bodies.get(0).getClprRegisterConnector().getChannelId().toByteArray())
+        assertThat(bodies.get(0).getClprCreateConnector().getChannelId().toByteArray())
                 .isEqualTo(bytes32(1));
     }
 
     @Test
     void decodedFrozenBytesWithoutRequiredFieldsAreRejectedBeforeExecuting() throws Exception {
-        // Build a frozen body without the required commitment, bypassing the builder.
-        var unchecked = new ClprRegisterChannelTransaction(TransactionBody.newBuilder()
-                        .setClprRegisterChannel(
-                                com.hedera.hashgraph.sdk.proto.ClprRegisterChannelTransactionBody.getDefaultInstance())
+        // Build a frozen body without the required Channel ID, bypassing the builder.
+        var unchecked = new ClprCreateChannelTransaction(TransactionBody.newBuilder()
+                        .setClprCreateChannel(
+                                com.hedera.hashgraph.sdk.proto.ClprCreateChannelTransactionBody.getDefaultInstance())
                         .build())
                 .setNodeAccountIds(List.of(AccountId.fromString("0.0.3")))
                 .setTransactionId(TransactionId.generate(AccountId.fromString("0.0.1800")));
@@ -134,7 +170,7 @@ class ClprMockTest {
             assertThatThrownBy(() -> decoded.execute(mocker.client))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage(
-                            "ClprRegisterChannelTransaction: 'ownershipCommitment' must be explicitly set before freezing or executing.");
+                            "ClprCreateChannelTransaction: 'channelId' must be explicitly set before freezing or executing.");
         }
     }
 }

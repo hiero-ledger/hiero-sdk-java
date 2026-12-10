@@ -11,9 +11,10 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-class ClprRegisterConnectorTransactionTest {
+class ClprDeleteConnectorTransactionTest {
     private static final byte[] CHANNEL_ID = bytes32(0x01);
-    private static final byte[] COMMITMENT = bytes32(0x02);
+    private static final byte[] CONNECTOR_ID = bytes32(0x02);
+    private static final AccountId RECIPIENT = AccountId.fromString("0.0.1234");
 
     @BeforeAll
     static void beforeAll() {
@@ -30,10 +31,11 @@ class ClprRegisterConnectorTransactionTest {
         SnapshotMatcher.expect(spawnTestTransaction().toString()).toMatchSnapshot();
     }
 
-    private ClprRegisterConnectorTransaction spawnTestTransaction() {
-        return prepare(new ClprRegisterConnectorTransaction()
+    private ClprDeleteConnectorTransaction spawnTestTransaction() {
+        return prepare(new ClprDeleteConnectorTransaction()
                         .setChannelId(CHANNEL_ID)
-                        .setCommitment(COMMITMENT))
+                        .setConnectorId(CONNECTOR_ID)
+                        .setStakeRecipient(RECIPIENT))
                 .freeze()
                 .sign(ClprTestSupport.TEST_PRIVATE_KEY);
     }
@@ -41,45 +43,51 @@ class ClprRegisterConnectorTransactionTest {
     @Test
     void shouldBytes() throws Exception {
         var tx = spawnTestTransaction();
-        var tx2 = (ClprRegisterConnectorTransaction) Transaction.fromBytes(tx.toBytes());
+        var tx2 = (ClprDeleteConnectorTransaction) Transaction.fromBytes(tx.toBytes());
         assertThat(tx2.toString()).isEqualTo(tx.toString());
         assertThat(tx2.getChannelId()).isEqualTo(CHANNEL_ID);
-        assertThat(tx2.getCommitment()).isEqualTo(COMMITMENT);
+        assertThat(tx2.getConnectorId()).isEqualTo(CONNECTOR_ID);
+        assertThat(tx2.getStakeRecipient()).isEqualTo(RECIPIENT);
     }
 
     @Test
     void shouldBytesNoSetters() throws Exception {
-        var tx = new ClprRegisterConnectorTransaction();
-        assertThat(Transaction.fromBytes(tx.toBytes()).toString()).isEqualTo(tx.toString());
+        var tx = new ClprDeleteConnectorTransaction();
+        var tx2 = (ClprDeleteConnectorTransaction) Transaction.fromBytes(tx.toBytes());
+        assertThat(tx2.getStakeRecipient()).isNull();
     }
 
     @Test
-    void requiresChannelId() {
-        assertThatThrownBy(() -> prepare(new ClprRegisterConnectorTransaction().setCommitment(COMMITMENT))
+    void requiresStakeRecipient() {
+        assertThatThrownBy(() -> prepare(new ClprDeleteConnectorTransaction()
+                                .setChannelId(CHANNEL_ID)
+                                .setConnectorId(CONNECTOR_ID))
                         .freeze())
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage(
-                        "ClprRegisterConnectorTransaction: 'channelId' must be explicitly set before freezing or executing.");
+                        "ClprDeleteConnectorTransaction: 'stakeRecipient' must be explicitly set before freezing or executing.");
     }
 
     @Test
-    void requiresCommitment() {
-        assertThatThrownBy(() -> prepare(new ClprRegisterConnectorTransaction().setChannelId(CHANNEL_ID))
+    void requiresConnectorId() {
+        assertThatThrownBy(() -> prepare(new ClprDeleteConnectorTransaction()
+                                .setChannelId(CHANNEL_ID)
+                                .setStakeRecipient(RECIPIENT))
                         .freeze())
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage(
-                        "ClprRegisterConnectorTransaction: 'commitment' must be explicitly set before freezing or executing.");
+                        "ClprDeleteConnectorTransaction: 'connectorId' must be explicitly set before freezing or executing.");
     }
 
     @Test
     void frozenSetterThrows() {
         var tx = spawnTestTransaction();
-        assertThatThrownBy(() -> tx.setChannelId(CHANNEL_ID)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> tx.setStakeRecipient(RECIPIENT)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test
     void cannotBeScheduled() {
-        assertThatThrownBy(() -> new ClprRegisterConnectorTransaction().schedule())
+        assertThatThrownBy(() -> new ClprDeleteConnectorTransaction().schedule())
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 }

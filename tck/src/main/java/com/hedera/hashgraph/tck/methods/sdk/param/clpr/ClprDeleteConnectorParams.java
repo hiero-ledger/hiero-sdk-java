@@ -8,26 +8,22 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Parameters for {@code completeClprChannel}.
+ * Parameters for {@code deleteClprConnector}.
  * Hex byte strings have no {@code 0x} prefix.
  */
 @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
-public record ClprCompleteChannelParams(
+public record ClprDeleteConnectorParams(
         Optional<String> channelId,
-        Optional<String> ownershipPrivateKey,
-        Optional<String> verifierContract,
-        Optional<String> configProofBytes,
-        Optional<String> endpointManifestProofBytes,
+        Optional<String> connectorId,
+        Optional<String> stakeRecipient,
         Optional<CommonTransactionParams> commonTransactionParams,
         String sessionId)
         implements JSONRPC2Param {
-    public static ClprCompleteChannelParams parse(Map<String, Object> jrpcParams) throws Exception {
-        return new ClprCompleteChannelParams(
+    public static ClprDeleteConnectorParams parse(Map<String, Object> jrpcParams) throws Exception {
+        return new ClprDeleteConnectorParams(
                 Optional.ofNullable((String) jrpcParams.get("channelId")),
-                Optional.ofNullable((String) jrpcParams.get("ownershipPrivateKey")),
-                Optional.ofNullable((String) jrpcParams.get("verifierContract")),
-                Optional.ofNullable((String) jrpcParams.get("configProofBytes")),
-                Optional.ofNullable((String) jrpcParams.get("endpointManifestProofBytes")),
+                Optional.ofNullable((String) jrpcParams.get("connectorId")),
+                Optional.ofNullable((String) jrpcParams.get("stakeRecipient")),
                 JSONRPCParamParser.parseCommonTransactionParams(jrpcParams),
                 JSONRPCParamParser.parseSessionId(jrpcParams));
     }
