@@ -17,12 +17,13 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class ClprInfoTest {
+    private static final ByteString SERVICE_ADDRESS = ByteString.fromHex("000000000000000000000000000000000000016e");
     static final ClprGetLedgerConfigurationResponse CONFIGURATION_RESPONSE =
             ClprGetLedgerConfigurationResponse.newBuilder()
                     .setConfiguration(ClprLedgerConfiguration.newBuilder()
                             .setProtocolVersion(1)
                             .setChainId("hedera-local")
-                            .setServiceAddress(ByteString.fromHex("000000000000000000000000000000000000016e"))
+                            .setServiceAddress(SERVICE_ADDRESS)
                             .setTimestamp(Timestamp.newBuilder()
                                     .setSeconds(1554158542)
                                     .setNanos(7))
@@ -41,7 +42,7 @@ class ClprInfoTest {
     static final ClprGetEndpointManifestResponse MANIFEST_RESPONSE = ClprGetEndpointManifestResponse.newBuilder()
             .setManifest(ClprEndpointManifest.newBuilder()
                     .setVersion(-1L)
-                    .setServiceAddress(ByteString.fromHex("000000000000000000000000000000000000016e"))
+                    .setServiceAddress(SERVICE_ADDRESS)
                     .addEndpoints(com.hedera.hashgraph.sdk.proto.ClprEndpoint.newBuilder()
                             .setServiceEndpoint(com.hedera.hashgraph.sdk.proto.ClprServiceEndpoint.newBuilder()
                                     .setIpAddress("127.0.0.1")
@@ -80,7 +81,7 @@ class ClprInfoTest {
         var info = ClprLedgerConfigurationInfo.fromBytes(CONFIGURATION_RESPONSE.toByteArray());
         assertThat(info.getProtocolVersion()).isEqualTo(1);
         assertThat(info.getChainId()).isEqualTo("hedera-local");
-        assertThat(info.getServiceAddress()).isEqualTo(ClprOwnership.CLPR_SERVICE_ADDRESS);
+        assertThat(info.getServiceAddress()).isEqualTo(SERVICE_ADDRESS.toByteArray());
         assertThat(info.getTimestamp()).isEqualTo(Instant.ofEpochSecond(1554158542, 7));
         assertThat(info.getThrottles().getMaxQueueDepth()).isEqualTo(4_294_967_295L);
         assertThat(Long.toUnsignedString(info.getThrottles().getMaxGasPerMessage()))
@@ -116,7 +117,7 @@ class ClprInfoTest {
     void endpointManifestDecodesAllFields() throws Exception {
         var info = ClprEndpointManifestInfo.fromBytes(MANIFEST_RESPONSE.toByteArray());
         assertThat(Long.toUnsignedString(info.getVersion())).isEqualTo("18446744073709551615");
-        assertThat(info.getServiceAddress()).isEqualTo(ClprOwnership.CLPR_SERVICE_ADDRESS);
+        assertThat(info.getServiceAddress()).isEqualTo(SERVICE_ADDRESS.toByteArray());
         assertThat(info.getEndpoints()).hasSize(1);
         var endpoint = info.getEndpoints().get(0);
         assertThat(endpoint.getServiceEndpoint().getIpAddress()).isEqualTo("127.0.0.1");

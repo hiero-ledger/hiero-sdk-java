@@ -16,15 +16,34 @@ import io.grpc.MethodDescriptor;
  * CLPR is off by default and must be enabled with {@code clpr.enabled}.
  */
 public class ClprGetEndpointManifestQuery extends Query<ClprEndpointManifestInfo, ClprGetEndpointManifestQuery> {
+    private boolean forManifestRecovery;
+
     /**
      * Constructor.
      */
     public ClprGetEndpointManifestQuery() {}
 
+    /** @return whether the proof is requested for manifest recovery */
+    public boolean getForManifestRecovery() {
+        return forManifestRecovery;
+    }
+
+    /**
+     * Requests a proof shaped for submitting a manifest-recovery bundle.
+     *
+     * @param forManifestRecovery whether to request the recovery form
+     * @return {@code this}
+     */
+    public ClprGetEndpointManifestQuery setForManifestRecovery(boolean forManifestRecovery) {
+        this.forManifestRecovery = forManifestRecovery;
+        return this;
+    }
+
     @Override
     void onMakeRequest(com.hedera.hashgraph.sdk.proto.Query.Builder queryBuilder, QueryHeader header) {
         queryBuilder.setClprGetEndpointManifest(com.hedera.hashgraph.sdk.proto.ClprGetEndpointManifestQuery.newBuilder()
-                .setHeader(header));
+                .setHeader(header)
+                .setForManifestRecovery(forManifestRecovery));
     }
 
     @Override

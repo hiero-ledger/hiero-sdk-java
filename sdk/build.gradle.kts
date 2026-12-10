@@ -87,9 +87,15 @@ tasks.register<Delete>("updateSnapshots") {
     finalizedBy(tasks.test)
 }
 
+tasks.generateProto { mustRunAfter(":sdk:updateProto") }
+
 tasks.register<Exec>("updateProto") {
     executable = File(rootDir, "scripts/update_protobufs.py").absolutePath
-    args("main") // argument is the branch/tag
+    val consensusNodeRef =
+        providers
+            .gradleProperty("consensusNodeRef")
+            .orElse("bbd86c90cf4a5bbd209ac89b6caac0b3f06789d0")
+    argumentProviders.add(CommandLineArgumentProvider { listOf(consensusNodeRef.get()) })
 }
 
 tasks.withType<Test>().configureEach {

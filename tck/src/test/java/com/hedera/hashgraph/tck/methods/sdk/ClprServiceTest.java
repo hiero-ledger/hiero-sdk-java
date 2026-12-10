@@ -6,14 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.hedera.hashgraph.sdk.ClprSignatureScheme;
-import com.hedera.hashgraph.sdk.PrivateKey;
 import com.hedera.hashgraph.tck.exception.InvalidJSONRPC2RequestException;
 import com.hedera.hashgraph.tck.methods.JSONRPC2ParamRegistry;
-import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprCompleteChannelParams;
-import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprCompleteConnectorParams;
+import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprCreateChannelParams;
 import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprQueryParams;
-import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprRegisterChannelParams;
 import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprUpdateLedgerConfigurationParams;
 import java.util.Map;
 import java.util.Optional;
@@ -21,7 +17,6 @@ import org.junit.jupiter.api.Test;
 
 class ClprServiceTest {
     private static final String CHANNEL_ID = "00".repeat(32);
-    private final ClprService service = new ClprService(new SdkService());
 
     @Test
     void decodesHexWithoutPrefix() throws Exception {
@@ -43,63 +38,15 @@ class ClprServiceTest {
     }
 
     @Test
-    void encodesSchemeNames() {
-        assertEquals("ECDSA_SECP256K1", ClprService.scheme(ClprSignatureScheme.ECDSA_SECP256K1));
-        assertNull(ClprService.scheme(null));
+    void encodesMissingBytesAsNull() {
         assertNull(ClprService.encode(null));
     }
 
     @Test
-    void completeChannelRequiresOwnershipPrivateKey() {
-        var params = new ClprCompleteChannelParams(
-                Optional.of(CHANNEL_ID),
-                Optional.empty(),
-                Optional.empty(),
-                Optional.empty(),
-                Optional.empty(),
-                Optional.empty(),
-                "session");
-        var error = assertThrows(InvalidJSONRPC2RequestException.class, () -> service.completeClprChannel(params));
-        assertEquals("ownershipPrivateKey must be a private key string", error.getMessage());
-    }
-
-    @Test
-    void completeConnectorRejectsPublicOwnershipKey() {
-        var publicKey = PrivateKey.generateED25519().getPublicKey().toStringDER();
-        var params = new ClprCompleteConnectorParams(
-                Optional.of(CHANNEL_ID),
-                Optional.of(CHANNEL_ID),
-                Optional.of(CHANNEL_ID),
-                Optional.of(publicKey),
-                Optional.empty(),
-                Optional.empty(),
-                Optional.empty(),
-                Optional.empty(),
-                "session");
-        assertThrows(InvalidJSONRPC2RequestException.class, () -> service.completeClprConnector(params));
-    }
-
-    @Test
-    void completeConnectorRejectsStakeAboveSignedRange() {
-        var params = new ClprCompleteConnectorParams(
-                Optional.of(CHANNEL_ID),
-                Optional.empty(),
-                Optional.empty(),
-                Optional.empty(),
-                Optional.empty(),
-                Optional.empty(),
-                Optional.of("18446744073709551615"),
-                Optional.empty(),
-                "session");
-        var error = assertThrows(InvalidJSONRPC2RequestException.class, () -> service.completeClprConnector(params));
-        assertEquals("lockedStake must be a valid tinybar amount", error.getMessage());
-    }
-
-    @Test
     void parsesParamsThroughRegistry() throws Exception {
-        var register = (ClprRegisterChannelParams) JSONRPC2ParamRegistry.parse(
-                ClprRegisterChannelParams.class, Map.of("ownershipCommitment", CHANNEL_ID, "sessionId", "s"));
-        assertEquals(Optional.of(CHANNEL_ID), register.ownershipCommitment());
+        var create = (ClprCreateChannelParams) JSONRPC2ParamRegistry.parse(
+                ClprCreateChannelParams.class, Map.of("channelId", CHANNEL_ID, "sessionId", "s"));
+        assertEquals(Optional.of(CHANNEL_ID), create.channelId());
 
         var query = (ClprQueryParams) JSONRPC2ParamRegistry.parse(
                 ClprQueryParams.class, Map.of("queryPayment", "100", "maxQueryPayment", "200", "sessionId", "s"));

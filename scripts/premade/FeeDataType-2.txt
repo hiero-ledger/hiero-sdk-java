@@ -1,4 +1,3 @@
-
     final SubType code;
 
     FeeDataType(SubType code) {

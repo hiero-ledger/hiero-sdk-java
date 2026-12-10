@@ -3,9 +3,8 @@ package com.hedera.hashgraph.sdk.examples;
 
 import com.hedera.hashgraph.sdk.AccountId;
 import com.hedera.hashgraph.sdk.Client;
-import com.hedera.hashgraph.sdk.ClprCompleteConnectorTransaction;
-import com.hedera.hashgraph.sdk.ClprDeregisterConnectorTransaction;
-import com.hedera.hashgraph.sdk.ClprRegisterConnectorTransaction;
+import com.hedera.hashgraph.sdk.ClprCreateConnectorTransaction;
+import com.hedera.hashgraph.sdk.ClprDeleteConnectorTransaction;
 import com.hedera.hashgraph.sdk.ContractId;
 import com.hedera.hashgraph.sdk.Hbar;
 import com.hedera.hashgraph.sdk.PrivateKey;
@@ -17,16 +16,15 @@ import java.util.Objects;
 import org.bouncycastle.util.encoders.Hex;
 
 /**
- * How to register, complete and deregister a CLPR Connector (HIP-1535 commit-reveal).
+ * How to create and delete a CLPR Connector (HIP-1535).
  * <p>
  * Requires a network with {@code clpr.enabled=true}, an active Channel in CLPR_CHANNEL_ID (64 hex characters
- * without 0x), and a deployed Connector contract in CLPR_CONNECTOR_CONTRACT_ID. Set CLPR_OWNERSHIP_KEY and
+ * without 0x), and a deployed Connector contract in CLPR_CONNECTOR_CONTRACT_ID. Set CLPR_CONNECTOR_IDENTITY_KEY and
  * CLPR_CONNECTOR_ADMIN_KEY to private keys, and CLPR_LOCKED_STAKE_TINYBARS to a stake that meets the
  * network's {@code clpr.minLockedStake}.
  * <p>
- * The operator is the explicit stake recipient and must sign the deregistration along with the Connector
- * admin. A fresh salt gives each run a new Connector ID, because completed commitments stay registered
- * after deregistration.
+ * The operator is the explicit stake recipient and must sign deletion along with the Connector
+ * admin. A fresh salt gives each run a new Connector ID.
  */
 class ClprConnectorLifecycleExample {
 
@@ -62,8 +60,8 @@ class ClprConnectorLifecycleExample {
     private static final String CLPR_CHANNEL_ID =
             Objects.requireNonNull(Dotenv.load().get("CLPR_CHANNEL_ID"));
 
-    private static final PrivateKey CLPR_OWNERSHIP_KEY =
-            PrivateKey.fromString(Objects.requireNonNull(Dotenv.load().get("CLPR_OWNERSHIP_KEY")));
+    private static final PrivateKey CLPR_CONNECTOR_IDENTITY_KEY =
+            PrivateKey.fromString(Objects.requireNonNull(Dotenv.load().get("CLPR_CONNECTOR_IDENTITY_KEY")));
 
     private static final PrivateKey CLPR_CONNECTOR_ADMIN_KEY =
             PrivateKey.fromString(Objects.requireNonNull(Dotenv.load().get("CLPR_CONNECTOR_ADMIN_KEY")));
@@ -92,50 +90,30 @@ class ClprConnectorLifecycleExample {
         client.setOperator(OPERATOR_ID, OPERATOR_KEY);
         client.setLogger(new Logger(LogLevel.valueOf(SDK_LOG_LEVEL)));
 
-        /*
-         * Step 1:
-         * Derive the Connector ID and its ownership commitment.
-         */
-        byte[] connectorId =
-                ClprRegisterConnectorTransaction.computeConnectorId(channelId, CLPR_OWNERSHIP_KEY.getPublicKey(), salt);
-        byte[] commitment = ClprRegisterConnectorTransaction.computeOwnershipCommitment(
-                connectorId, CLPR_OWNERSHIP_KEY.getPublicKey());
+        var identityKey = CLPR_CONNECTOR_IDENTITY_KEY.getPublicKey();
+        byte[] connectorId = ClprCreateConnectorTransaction.computeConnectorId(identityKey, salt);
         System.out.println("Connector ID: " + Hex.toHexString(connectorId));
         System.out.println("Salt: " + Hex.toHexString(salt));
 
-        /*
-         * Step 2 (commit):
-         * Register the commitment on the existing Channel.
-         */
-        var registerReceipt = new ClprRegisterConnectorTransaction()
-                .setChannelId(channelId)
-                .setCommitment(commitment)
-                .execute(client)
-                .getReceipt(client);
-        System.out.println("Register Connector: " + registerReceipt.status);
-
-        /*
-         * Step 3 (reveal):
-         * Complete the Connector. setOwnershipProof checks the Connector ID and signs the reveal;
-         * the private key is not stored. The payer funds the locked stake.
-         */
-        var completeReceipt = new ClprCompleteConnectorTransaction()
+        var createReceipt = new ClprCreateConnectorTransaction()
                 .setChannelId(channelId)
                 .setConnectorId(connectorId)
                 .setSalt(salt)
                 .setConnectorContract(CLPR_CONNECTOR_CONTRACT_ID)
                 .setAdminKey(CLPR_CONNECTOR_ADMIN_KEY.getPublicKey())
                 .setLockedStake(Hbar.fromTinybars(CLPR_LOCKED_STAKE_TINYBARS))
-                .setOwnershipProof(CLPR_OWNERSHIP_KEY)
+                .setIdentityKey(identityKey)
+                .freezeWith(client)
+                .sign(CLPR_CONNECTOR_IDENTITY_KEY)
                 .execute(client)
                 .getReceipt(client);
-        System.out.println("Complete Connector: " + completeReceipt.status);
+        System.out.println("Create Connector: " + createReceipt.status);
 
         /*
-         * Step 4:
-         * Deregister the Connector. Both the Connector admin and the stake recipient must sign.
+         * Step 2:
+         * Delete the Connector. Both the Connector admin and the stake recipient must sign.
          */
-        var deregisterReceipt = new ClprDeregisterConnectorTransaction()
+        var deleteReceipt = new ClprDeleteConnectorTransaction()
                 .setChannelId(channelId)
                 .setConnectorId(connectorId)
                 .setStakeRecipient(OPERATOR_ID)
@@ -143,7 +121,7 @@ class ClprConnectorLifecycleExample {
                 .sign(CLPR_CONNECTOR_ADMIN_KEY)
                 .execute(client)
                 .getReceipt(client);
-        System.out.println("Deregister Connector: " + deregisterReceipt.status);
+        System.out.println("Delete Connector: " + deleteReceipt.status);
 
         /*
          * Clean up:

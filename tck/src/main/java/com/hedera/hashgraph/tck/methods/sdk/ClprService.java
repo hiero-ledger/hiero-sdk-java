@@ -2,22 +2,22 @@
 package com.hedera.hashgraph.tck.methods.sdk;
 
 import com.hedera.hashgraph.sdk.AccountId;
-import com.hedera.hashgraph.sdk.ClprCloseChannelTransaction;
-import com.hedera.hashgraph.sdk.ClprCompleteChannelTransaction;
-import com.hedera.hashgraph.sdk.ClprCompleteConnectorTransaction;
-import com.hedera.hashgraph.sdk.ClprDeregisterConnectorTransaction;
+import com.hedera.hashgraph.sdk.ClprCreateChannelTransaction;
+import com.hedera.hashgraph.sdk.ClprCreateConnectorTransaction;
+import com.hedera.hashgraph.sdk.ClprDeleteChannelTransaction;
+import com.hedera.hashgraph.sdk.ClprDeleteConnectorTransaction;
 import com.hedera.hashgraph.sdk.ClprGetEndpointManifestQuery;
 import com.hedera.hashgraph.sdk.ClprGetLedgerConfigurationQuery;
-import com.hedera.hashgraph.sdk.ClprRegisterChannelTransaction;
-import com.hedera.hashgraph.sdk.ClprRegisterConnectorTransaction;
-import com.hedera.hashgraph.sdk.ClprSignatureScheme;
 import com.hedera.hashgraph.sdk.ClprSubmitBundleTransaction;
 import com.hedera.hashgraph.sdk.ClprThrottles;
 import com.hedera.hashgraph.sdk.ClprUpdateLedgerConfigurationTransaction;
 import com.hedera.hashgraph.sdk.ContractId;
 import com.hedera.hashgraph.sdk.Hbar;
 import com.hedera.hashgraph.sdk.Key;
+import com.hedera.hashgraph.sdk.MirrorNodeClprChannelQuery;
+import com.hedera.hashgraph.sdk.MirrorNodeClprConnectorQuery;
 import com.hedera.hashgraph.sdk.PrivateKey;
+import com.hedera.hashgraph.sdk.PublicKey;
 import com.hedera.hashgraph.sdk.Query;
 import com.hedera.hashgraph.sdk.Transaction;
 import com.hedera.hashgraph.tck.annotation.JSONRPC2Method;
@@ -25,22 +25,23 @@ import com.hedera.hashgraph.tck.annotation.JSONRPC2Service;
 import com.hedera.hashgraph.tck.exception.InvalidJSONRPC2RequestException;
 import com.hedera.hashgraph.tck.methods.AbstractJSONRPC2Service;
 import com.hedera.hashgraph.tck.methods.sdk.param.CommonTransactionParams;
-import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprCloseChannelParams;
-import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprCompleteChannelParams;
-import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprCompleteConnectorParams;
-import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprDeregisterConnectorParams;
+import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprCreateChannelParams;
+import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprCreateConnectorParams;
+import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprDeleteChannelParams;
+import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprDeleteConnectorParams;
+import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprMirrorLookupParams;
 import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprQueryParams;
-import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprRegisterChannelParams;
-import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprRegisterConnectorParams;
 import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprSubmitBundleParams;
 import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprThrottlesParams;
 import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprUpdateLedgerConfigurationParams;
-import com.hedera.hashgraph.tck.methods.sdk.response.clpr.ClprCompletionResponse;
 import com.hedera.hashgraph.tck.methods.sdk.response.clpr.ClprEndpointManifestResponse;
 import com.hedera.hashgraph.tck.methods.sdk.response.clpr.ClprLedgerConfigurationResponse;
 import com.hedera.hashgraph.tck.methods.sdk.response.clpr.ClprTransactionResponse;
 import com.hedera.hashgraph.tck.util.KeyUtils;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.HexFormat;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import org.bouncycastle.util.encoders.Hex;
@@ -61,18 +62,9 @@ public class ClprService extends AbstractJSONRPC2Service {
         this.sdkService = sdkService;
     }
 
-    @JSONRPC2Method("registerClprChannel")
-    public ClprTransactionResponse registerClprChannel(final ClprRegisterChannelParams params) throws Exception {
-        var tx = new ClprRegisterChannelTransaction();
-        if (params.ownershipCommitment().isPresent()) {
-            tx.setOwnershipCommitment(decode(params.ownershipCommitment().get()));
-        }
-        return new ClprTransactionResponse(execute(tx, params.commonTransactionParams(), params.sessionId()));
-    }
-
-    @JSONRPC2Method("completeClprChannel")
-    public ClprCompletionResponse completeClprChannel(final ClprCompleteChannelParams params) throws Exception {
-        var tx = new ClprCompleteChannelTransaction();
+    @JSONRPC2Method("createClprChannel")
+    public ClprTransactionResponse createClprChannel(final ClprCreateChannelParams params) throws Exception {
+        var tx = new ClprCreateChannelTransaction();
         if (params.channelId().isPresent()) {
             tx.setChannelId(decode(params.channelId().get()));
         }
@@ -87,15 +79,18 @@ public class ClprService extends AbstractJSONRPC2Service {
             tx.setEndpointManifestProofBytes(
                     decode(params.endpointManifestProofBytes().get()));
         }
-        tx.setOwnershipProof(ownershipPrivateKey(params.ownershipPrivateKey()));
-        var status = execute(tx, params.commonTransactionParams(), params.sessionId());
-        return new ClprCompletionResponse(
-                status, encode(tx.getPublicKey()), encode(tx.getSignature()), scheme(tx.getSignatureScheme()));
+        if (params.salt().isPresent()) {
+            tx.setSalt(decode(params.salt().get()));
+        }
+        if (params.peerVerifier().isPresent()) {
+            tx.setPeerVerifier(decode(params.peerVerifier().get()));
+        }
+        return new ClprTransactionResponse(execute(tx, params.commonTransactionParams(), params.sessionId()));
     }
 
-    @JSONRPC2Method("closeClprChannel")
-    public ClprTransactionResponse closeClprChannel(final ClprCloseChannelParams params) throws Exception {
-        var tx = new ClprCloseChannelTransaction();
+    @JSONRPC2Method("deleteClprChannel")
+    public ClprTransactionResponse deleteClprChannel(final ClprDeleteChannelParams params) throws Exception {
+        var tx = new ClprDeleteChannelTransaction();
         if (params.channelId().isPresent()) {
             tx.setChannelId(decode(params.channelId().get()));
         }
@@ -114,24 +109,16 @@ public class ClprService extends AbstractJSONRPC2Service {
         if (params.bundlePayload().isPresent()) {
             tx.setBundlePayload(decode(params.bundlePayload().get()));
         }
-        return new ClprTransactionResponse(execute(tx, params.commonTransactionParams(), params.sessionId()));
-    }
-
-    @JSONRPC2Method("registerClprConnector")
-    public ClprTransactionResponse registerClprConnector(final ClprRegisterConnectorParams params) throws Exception {
-        var tx = new ClprRegisterConnectorTransaction();
-        if (params.channelId().isPresent()) {
-            tx.setChannelId(decode(params.channelId().get()));
-        }
-        if (params.commitment().isPresent()) {
-            tx.setCommitment(decode(params.commitment().get()));
+        if (params.expectedCachedManifestVersion().isPresent()) {
+            tx.setExpectedCachedManifestVersion(
+                    uint64(params.expectedCachedManifestVersion().get(), "expectedCachedManifestVersion"));
         }
         return new ClprTransactionResponse(execute(tx, params.commonTransactionParams(), params.sessionId()));
     }
 
-    @JSONRPC2Method("completeClprConnector")
-    public ClprCompletionResponse completeClprConnector(final ClprCompleteConnectorParams params) throws Exception {
-        var tx = new ClprCompleteConnectorTransaction();
+    @JSONRPC2Method("createClprConnector")
+    public ClprTransactionResponse createClprConnector(final ClprCreateConnectorParams params) throws Exception {
+        var tx = new ClprCreateConnectorTransaction();
         if (params.channelId().isPresent()) {
             tx.setChannelId(decode(params.channelId().get()));
         }
@@ -153,22 +140,20 @@ public class ClprService extends AbstractJSONRPC2Service {
             tx.setAdminKey(key instanceof PrivateKey privateKey ? privateKey.getPublicKey() : key);
         }
         if (params.lockedStake().isPresent()) {
-            var stake = uint64(params.lockedStake().get(), "lockedStake");
-            if (stake < 0) {
-                throw new InvalidJSONRPC2RequestException("lockedStake must be a valid tinybar amount");
-            }
-            tx.setLockedStake(Hbar.fromTinybars(stake));
+            tx.setLockedStakeTinybars(uint64(params.lockedStake().get(), "lockedStake"));
         }
-        tx.setOwnershipProof(ownershipPrivateKey(params.ownershipPrivateKey()));
-        var status = execute(tx, params.commonTransactionParams(), params.sessionId());
-        return new ClprCompletionResponse(
-                status, encode(tx.getPublicKey()), encode(tx.getSignature()), scheme(tx.getSignatureScheme()));
+        if (params.identityKey().isPresent()) {
+            if (!(parseKey(params.identityKey().get()) instanceof PublicKey identityKey)) {
+                throw new InvalidJSONRPC2RequestException("identityKey must be a public key string");
+            }
+            tx.setIdentityKey(identityKey);
+        }
+        return new ClprTransactionResponse(execute(tx, params.commonTransactionParams(), params.sessionId()));
     }
 
-    @JSONRPC2Method("deregisterClprConnector")
-    public ClprTransactionResponse deregisterClprConnector(final ClprDeregisterConnectorParams params)
-            throws Exception {
-        var tx = new ClprDeregisterConnectorTransaction();
+    @JSONRPC2Method("deleteClprConnector")
+    public ClprTransactionResponse deleteClprConnector(final ClprDeleteConnectorParams params) throws Exception {
+        var tx = new ClprDeleteConnectorTransaction();
         if (params.channelId().isPresent()) {
             tx.setChannelId(decode(params.channelId().get()));
         }
@@ -210,7 +195,7 @@ public class ClprService extends AbstractJSONRPC2Service {
                 Integer.toUnsignedLong(info.getProtocolVersion()),
                 info.getChainId(),
                 encode(info.getServiceAddress()),
-                timestamp.getEpochSecond() + "." + String.format("%09d", timestamp.getNano()),
+                timestamp(timestamp),
                 new ClprThrottlesParams(
                         limits.getMaxMessagesPerBundle(),
                         limits.getMaxMessagePayloadBytes(),
@@ -226,7 +211,9 @@ public class ClprService extends AbstractJSONRPC2Service {
 
     @JSONRPC2Method("getClprEndpointManifest")
     public ClprEndpointManifestResponse getClprEndpointManifest(final ClprQueryParams params) throws Exception {
-        var query = new ClprGetEndpointManifestQuery().setGrpcDeadline(DEFAULT_GRPC_DEADLINE);
+        var query = new ClprGetEndpointManifestQuery()
+                .setForManifestRecovery(params.forManifestRecovery())
+                .setGrpcDeadline(DEFAULT_GRPC_DEADLINE);
         applyQueryPayment(query, params);
         var info = query.execute(sdkService.getClient(params.sessionId()));
         return new ClprEndpointManifestResponse(
@@ -243,6 +230,82 @@ public class ClprService extends AbstractJSONRPC2Service {
                 encode(info.getManifestStateProof()));
     }
 
+    @JSONRPC2Method("getMirrorNodeClprChannel")
+    public ClprMirrorChannelResponse getMirrorNodeClprChannel(ClprMirrorLookupParams params) throws Exception {
+        var query = new MirrorNodeClprChannelQuery()
+                .setChannelId(HexFormat.of().parseHex(params.channelId().orElseThrow()));
+        var row = query.execute(sdkService.getClient(params.sessionId()));
+        return new ClprMirrorChannelResponse(
+                encode(row.channelId().toByteArray()),
+                row.chainId(),
+                row.status().name(),
+                row.verifierContractId() == null
+                        ? null
+                        : row.verifierContractId().toString(),
+                row.verifierFingerprint() == null
+                        ? null
+                        : encode(row.verifierFingerprint().toByteArray()),
+                row.trustAnchorId() == null ? null : encode(row.trustAnchorId().toByteArray()),
+                Long.toUnsignedString(row.nextMessageId()),
+                Long.toUnsignedString(row.ackedMessageId()),
+                Long.toUnsignedString(row.receivedMessageId()),
+                timestamp(row.createdTimestamp()),
+                timestamp(row.modifiedTimestamp()));
+    }
+
+    @JSONRPC2Method("getMirrorNodeClprConnector")
+    public ClprMirrorConnectorResponse getMirrorNodeClprConnector(ClprMirrorLookupParams params) throws Exception {
+        var query = new MirrorNodeClprConnectorQuery()
+                .setChannelId(HexFormat.of().parseHex(params.channelId().orElseThrow()))
+                .setConnectorId(HexFormat.of().parseHex(params.connectorId().orElseThrow()));
+        var row = query.execute(sdkService.getClient(params.sessionId()));
+        var key = row.adminKey() instanceof PublicKey publicKey
+                ? new ClprMirrorAdminKey(
+                        publicKey.isECDSA() ? "ECDSA_SECP256K1" : "ED25519", encode(publicKey.toBytesRaw()))
+                : new ClprMirrorAdminKey(
+                        "ProtobufEncoded", encode(row.adminKey().toBytes()));
+        return new ClprMirrorConnectorResponse(
+                encode(row.connectorId().toByteArray()),
+                encode(row.channelId().toByteArray()),
+                row.connectorContractId() == null
+                        ? null
+                        : row.connectorContractId().toString(),
+                key,
+                Long.toString(row.lockedStake().toTinybars()),
+                Long.toUnsignedString(row.inFlightMessageCount()),
+                Long.toUnsignedString(row.slashCount()),
+                timestamp(row.createdTimestamp()));
+    }
+
+    public record ClprMirrorChannelResponse(
+            String channelId,
+            String chainId,
+            String status,
+            String verifierContractId,
+            String verifierFingerprint,
+            String trustAnchorId,
+            String nextMessageId,
+            String ackedMessageId,
+            String receivedMessageId,
+            String createdTimestamp,
+            String modifiedTimestamp) {}
+
+    public record ClprMirrorAdminKey(String _type, String key) {}
+
+    public record ClprMirrorConnectorResponse(
+            String connectorId,
+            String channelId,
+            String connectorContractId,
+            ClprMirrorAdminKey adminKey,
+            String lockedStake,
+            String inFlightMessageCount,
+            String slashCount,
+            String createdTimestamp) {}
+
+    private static String timestamp(Instant timestamp) {
+        return timestamp.getEpochSecond() + "." + String.format(Locale.ROOT, "%09d", timestamp.getNano());
+    }
+
     private com.hedera.hashgraph.sdk.Status execute(
             Transaction<?> transaction, Optional<CommonTransactionParams> common, String sessionId) throws Exception {
         var client = sdkService.getClient(sessionId);
@@ -253,12 +316,19 @@ public class ClprService extends AbstractJSONRPC2Service {
 
     private static void applyQueryPayment(Query<?, ?> query, ClprQueryParams params) throws Exception {
         if (params.queryPayment().isPresent()) {
-            query.setQueryPayment(Hbar.fromTinybars(uint64(params.queryPayment().get(), "queryPayment")));
+            query.setQueryPayment(queryPayment(params.queryPayment().get(), "queryPayment"));
         }
         if (params.maxQueryPayment().isPresent()) {
-            query.setMaxQueryPayment(
-                    Hbar.fromTinybars(uint64(params.maxQueryPayment().get(), "maxQueryPayment")));
+            query.setMaxQueryPayment(queryPayment(params.maxQueryPayment().get(), "maxQueryPayment"));
         }
+    }
+
+    private static Hbar queryPayment(String value, String name) throws InvalidJSONRPC2RequestException {
+        var tinybars = uint64(value, name);
+        if (tinybars < 0) {
+            throw new InvalidJSONRPC2RequestException(name + " exceeds the signed tinybar range");
+        }
+        return Hbar.fromTinybars(tinybars);
     }
 
     static byte[] decode(String hex) throws InvalidJSONRPC2RequestException {
@@ -270,10 +340,6 @@ public class ClprService extends AbstractJSONRPC2Service {
 
     static String encode(byte[] bytes) {
         return bytes == null ? null : Hex.toHexString(bytes);
-    }
-
-    static String scheme(ClprSignatureScheme scheme) {
-        return scheme == null ? null : scheme.name();
     }
 
     /**
@@ -297,12 +363,5 @@ public class ClprService extends AbstractJSONRPC2Service {
         } catch (Exception e) {
             return null;
         }
-    }
-
-    private static PrivateKey ownershipPrivateKey(Optional<String> value) throws InvalidJSONRPC2RequestException {
-        if (value.isPresent() && parseKey(value.get()) instanceof PrivateKey key) {
-            return key;
-        }
-        throw new InvalidJSONRPC2RequestException("ownershipPrivateKey must be a private key string");
     }
 }
