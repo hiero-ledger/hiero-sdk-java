@@ -469,6 +469,12 @@ public abstract class Transaction<T extends Transaction<T>>
             case REGISTEREDNODECREATE -> new RegisteredNodeCreateTransaction(txs);
             case REGISTEREDNODEUPDATE -> new RegisteredNodeUpdateTransaction(txs);
             case REGISTEREDNODEDELETE -> new RegisteredNodeDeleteTransaction(txs);
+            case CLPRCREATECHANNEL -> new ClprCreateChannelTransaction(txs);
+            case CLPRDELETECHANNEL -> new ClprDeleteChannelTransaction(txs);
+            case CLPRSUBMITBUNDLE -> new ClprSubmitBundleTransaction(txs);
+            case CLPRCREATECONNECTOR -> new ClprCreateConnectorTransaction(txs);
+            case CLPRDELETECONNECTOR -> new ClprDeleteConnectorTransaction(txs);
+            case CLPRUPDATELEDGERCONFIGURATION -> new ClprUpdateLedgerConfigurationTransaction(txs);
             default -> throw new IllegalArgumentException("parsed transaction body has no data");
         };
     }

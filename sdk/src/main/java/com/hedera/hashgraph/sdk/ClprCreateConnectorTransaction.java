@@ -1,0 +1,326 @@
+// SPDX-License-Identifier: Apache-2.0
+package com.hedera.hashgraph.sdk;
+
+import com.google.protobuf.ByteString;
+import com.google.protobuf.InvalidProtocolBufferException;
+import com.hedera.hashgraph.sdk.proto.ClprCreateConnectorTransactionBody;
+import com.hedera.hashgraph.sdk.proto.ClprServiceGrpc;
+import com.hedera.hashgraph.sdk.proto.TransactionBody;
+import com.hedera.hashgraph.sdk.proto.TransactionResponse;
+import io.grpc.MethodDescriptor;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Creates a reusable CLPR Connector on an existing Channel.
+ * Sign the frozen transaction with the private key corresponding to the identity key.
+ * The payer funds the locked stake and the admin key authorizes future deletion.
+ * CLPR must be enabled on the network. This transaction cannot be scheduled.
+ */
+public class ClprCreateConnectorTransaction extends ClprTransaction<ClprCreateConnectorTransaction> {
+    private byte @Nullable [] channelId;
+    private byte @Nullable [] connectorId;
+    private byte @Nullable [] salt;
+    private @Nullable ContractId connectorContract;
+    private @Nullable Key adminKey;
+    private long lockedStakeTinybars;
+    private @Nullable PublicKey identityKey;
+
+    /**
+     * Constructor.
+     */
+    public ClprCreateConnectorTransaction() {}
+
+    /**
+     * Constructor.
+     *
+     * @param txs Compound list of transaction id's list of (AccountId, Transaction) records
+     * @throws InvalidProtocolBufferException when there is an issue with the protobuf
+     */
+    ClprCreateConnectorTransaction(
+            LinkedHashMap<TransactionId, LinkedHashMap<AccountId, com.hedera.hashgraph.sdk.proto.Transaction>> txs)
+            throws InvalidProtocolBufferException {
+        super(txs);
+        initFromTransactionBody();
+    }
+
+    /**
+     * Constructor.
+     *
+     * @param txBody protobuf TransactionBody
+     */
+    ClprCreateConnectorTransaction(TransactionBody txBody) {
+        super(txBody);
+        initFromTransactionBody();
+    }
+
+    /**
+     * Returns a copy of the Channel ID.
+     *
+     * @return the Channel ID, or null when it has not been set
+     */
+    public byte @Nullable [] getChannelId() {
+        return channelId == null ? null : channelId.clone();
+    }
+
+    /**
+     * Sets and copies the 32-byte Channel ID.
+     *
+     * @param channelId the 32-byte Channel ID
+     * @return {@code this}
+     */
+    public ClprCreateConnectorTransaction setChannelId(byte[] channelId) {
+        requireNotFrozen();
+        this.channelId = ClprOwnership.requireBytes32(channelId, "channelId");
+        return this;
+    }
+
+    /**
+     * Returns a copy of the Connector ID.
+     *
+     * @return the Connector ID, or null when it has not been set
+     */
+    public byte @Nullable [] getConnectorId() {
+        return connectorId == null ? null : connectorId.clone();
+    }
+
+    /**
+     * Sets and copies the 32-byte Connector ID.
+     *
+     * @param connectorId the 32-byte Connector ID
+     * @return {@code this}
+     */
+    public ClprCreateConnectorTransaction setConnectorId(byte[] connectorId) {
+        requireNotFrozen();
+        this.connectorId = ClprOwnership.requireBytes32(connectorId, "connectorId");
+        return this;
+    }
+
+    /**
+     * Returns a copy of the salt.
+     *
+     * @return the salt, or null when it has not been set
+     */
+    public byte @Nullable [] getSalt() {
+        return salt == null ? null : salt.clone();
+    }
+
+    /**
+     * Sets and copies the 32-byte salt.
+     *
+     * @param salt the 32-byte salt
+     * @return {@code this}
+     */
+    public ClprCreateConnectorTransaction setSalt(byte[] salt) {
+        requireNotFrozen();
+        this.salt = ClprOwnership.requireBytes32(salt, "salt");
+        return this;
+    }
+
+    /**
+     * Derives the Connector ID as Keccak-256 of the canonical identity key followed by the salt.
+     *
+     * @param identityKey the Ed25519 or secp256k1 identity key
+     * @param salt the 32-byte Connector salt
+     * @return the 32-byte Connector ID
+     */
+    public static byte[] computeConnectorId(PublicKey identityKey, byte[] salt) {
+        return ClprOwnership.hash(
+                ClprOwnership.encodePublicKey(identityKey), ClprOwnership.requireBytes32(salt, "salt"));
+    }
+
+    /** @return the public identity key, or null when unset */
+    public @Nullable PublicKey getIdentityKey() {
+        return identityKey;
+    }
+
+    /**
+     * Sets the public identity key used to derive the Connector ID.
+     *
+     * @param identityKey the Ed25519 or secp256k1 identity key
+     * @return {@code this}
+     */
+    public ClprCreateConnectorTransaction setIdentityKey(PublicKey identityKey) {
+        requireNotFrozen();
+        this.identityKey = Objects.requireNonNull(identityKey);
+        return this;
+    }
+
+    /**
+     * Returns the Connector authorization contract.
+     *
+     * @return the Connector contract, or null when it has not been set
+     */
+    public @Nullable ContractId getConnectorContract() {
+        return connectorContract;
+    }
+
+    /**
+     * Sets the local Connector authorization contract.
+     *
+     * @param connectorContract the Connector contract
+     * @return {@code this}
+     */
+    public ClprCreateConnectorTransaction setConnectorContract(ContractId connectorContract) {
+        requireNotFrozen();
+        this.connectorContract = Objects.requireNonNull(connectorContract, "connectorContract must not be null");
+        return this;
+    }
+
+    /**
+     * Returns the administrative key.
+     *
+     * @return the admin key, or null when it has not been set
+     */
+    public @Nullable Key getAdminKey() {
+        return adminKey;
+    }
+
+    /**
+     * Sets the administrative key required for future deletion.
+     * Supports every SDK key, including threshold keys and key lists.
+     *
+     * @param adminKey the admin key
+     * @return {@code this}
+     */
+    public ClprCreateConnectorTransaction setAdminKey(Key adminKey) {
+        requireNotFrozen();
+        this.adminKey = Objects.requireNonNull(adminKey, "adminKey must not be null");
+        return this;
+    }
+
+    /**
+     * Returns the locked stake as an Hbar amount.
+     *
+     * @return the locked stake
+     * @throws ArithmeticException if the decoded amount exceeds the signed Hbar range
+     */
+    public Hbar getLockedStake() {
+        if (lockedStakeTinybars < 0) {
+            throw new ArithmeticException("locked stake exceeds the signed Hbar range");
+        }
+        return Hbar.fromTinybars(lockedStakeTinybars);
+    }
+
+    /**
+     * Returns the locked stake in tinybars using all 64 unsigned bits.
+     *
+     * @return the raw uint64 value
+     */
+    public long getLockedStakeTinybars() {
+        return lockedStakeTinybars;
+    }
+
+    /**
+     * Sets the payer-funded stake.
+     *
+     * @param lockedStake the nonnegative locked stake
+     * @return {@code this}
+     */
+    public ClprCreateConnectorTransaction setLockedStake(Hbar lockedStake) {
+        requireNotFrozen();
+        if (lockedStake.toTinybars() < 0) {
+            throw new IllegalArgumentException("lockedStake must be nonnegative");
+        }
+        return setLockedStakeTinybars(lockedStake.toTinybars());
+    }
+
+    /**
+     * Sets the payer-funded stake using all 64 unsigned bits of the protobuf field.
+     *
+     * @param lockedStakeTinybars the raw uint64 value
+     * @return {@code this}
+     */
+    public ClprCreateConnectorTransaction setLockedStakeTinybars(long lockedStakeTinybars) {
+        requireNotFrozen();
+        this.lockedStakeTinybars = lockedStakeTinybars;
+        return this;
+    }
+
+    ClprCreateConnectorTransactionBody.Builder build() {
+        var builder = ClprCreateConnectorTransactionBody.newBuilder().setLockedStake(lockedStakeTinybars);
+        if (channelId != null) {
+            builder.setChannelId(ByteString.copyFrom(channelId));
+        }
+        if (connectorId != null) {
+            builder.setConnectorId(ByteString.copyFrom(connectorId));
+        }
+        if (salt != null) {
+            builder.setSalt(ByteString.copyFrom(salt));
+        }
+        if (connectorContract != null) {
+            builder.setConnectorContract(connectorContract.toProtobuf());
+        }
+        if (adminKey != null) {
+            builder.setAdminKey(adminKey.toProtobufKey());
+        }
+        if (identityKey != null) {
+            builder.setIdentityKey(identityKey.toProtobufKey());
+        }
+        return builder;
+    }
+
+    void initFromTransactionBody() {
+        var body = sourceTransactionBody.getClprCreateConnector();
+        if (!body.getChannelId().isEmpty()) {
+            channelId = body.getChannelId().toByteArray();
+        }
+        if (!body.getConnectorId().isEmpty()) {
+            connectorId = body.getConnectorId().toByteArray();
+        }
+        if (!body.getSalt().isEmpty()) {
+            salt = body.getSalt().toByteArray();
+        }
+        if (body.hasConnectorContract()) {
+            connectorContract = ContractId.fromProtobuf(body.getConnectorContract());
+        }
+        if (body.hasAdminKey()) {
+            adminKey = Key.fromProtobufKey(body.getAdminKey());
+        }
+        lockedStakeTinybars = body.getLockedStake();
+        if (body.hasIdentityKey() && Key.fromProtobufKey(body.getIdentityKey()) instanceof PublicKey key) {
+            identityKey = key;
+        }
+    }
+
+    @Override
+    Map<String, @Nullable Object> getRequiredFields() {
+        var fields = new LinkedHashMap<String, @Nullable Object>();
+        fields.put("channelId", channelId);
+        fields.put("connectorId", connectorId);
+        fields.put("salt", salt);
+        fields.put("adminKey", adminKey);
+        fields.put("connectorContract", connectorContract);
+        fields.put("identityKey", identityKey);
+        return fields;
+    }
+
+    @Override
+    void validateFields() {
+        super.validateFields();
+        var expectedId = computeConnectorId(Objects.requireNonNull(identityKey), Objects.requireNonNull(salt));
+        if (!Arrays.equals(expectedId, connectorId)) {
+            throw new IllegalStateException("connectorId must match the identity key and salt");
+        }
+    }
+
+    @Override
+    void validateChecksums(Client client) throws BadEntityIdException {
+        if (connectorContract != null) {
+            connectorContract.validateChecksum(client);
+        }
+    }
+
+    @Override
+    void onFreeze(TransactionBody.Builder bodyBuilder) {
+        bodyBuilder.setClprCreateConnector(build());
+    }
+
+    @Override
+    MethodDescriptor<com.hedera.hashgraph.sdk.proto.Transaction, TransactionResponse> getMethodDescriptor() {
+        return ClprServiceGrpc.getCreateConnectorMethod();
+    }
+}

@@ -5,37 +5,21 @@ import os
 import subprocess
 import sys
 import re
+from pathlib import Path
 
 
-if len(sys.argv) > 2:
-    print(">>> Incorrect number of arguments.  Exiting.")
-    exit()
+if len(sys.argv) != 2 or not re.fullmatch(r"[0-9a-f]{40}", sys.argv[1]):
+    sys.exit(f"Usage: {sys.argv[0]} <40-character Consensus Node commit SHA>")
 
-if len(sys.argv) == 1:
-    print(">>> Usage: `" + sys.argv[0] + " ref`")
-    print(">>> Where \"ref\" is a valid branch or tag in the Services git repo")
-
-print("\n\n")
-
-
-# make sure this is the working directory
-def go_to_script_dir():
-    os.chdir(os.path.dirname(__file__))
-
-
-go_to_script_dir()
-
-
-
-
-
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 PROTO_GIT_REMOTE = "https://github.com/hiero-ledger/hiero-consensus-node.git"
 PROTO_GIT_PATH = os.path.join("hedera-protos-git")
-PROTO_GIT_REF = sys.argv[1] if len(sys.argv)>1   else ""
+PROTO_GIT_REF = sys.argv[1]
 
 
-PROTO_IN_PATH = os.path.join(PROTO_GIT_PATH, "hapi/hedera-protobuf-java-api/src/main/proto/services")
+PROTO_ROOT = "hapi/hedera-protobuf-java-api/src/main/proto"
+PROTO_IN_PATH = os.path.join(PROTO_GIT_PATH, PROTO_ROOT, "services")
 BASIC_TYPES_PATH = os.path.join(PROTO_IN_PATH, "basic_types.proto")
 RESPONSE_CODE_PATH = os.path.join(PROTO_IN_PATH, "response_code.proto")
 FREEZE_TYPE_PATH = os.path.join(PROTO_IN_PATH, "freeze_type.proto")
@@ -52,6 +36,7 @@ FREEZE_TYPE_OUT_PATH = os.path.join(JAVA_OUT_PATH, "FreezeType.java")
 
 
 PROTO_DO_NOT_REMOVE = (
+"mirror",
 "consensus_service.proto",
 "mirror_network_service.proto",
 "event_consensus_data.proto",
@@ -90,6 +75,12 @@ PROTO_REPLACEMENTS = (
 
     ("option java_package = \"com.hederahashgraph.service.proto.java\";",
      "option java_package = \"com.hedera.hashgraph.sdk.proto\";"),
+
+    ('option java_package = "com.hedera.hapi.node.hooks.legacy";',
+     'option java_package = "com.hedera.hashgraph.sdk.proto";'),
+
+    ('option java_package = "com.hedera.hapi.node.state.hooks.legacy";',
+     'option java_package = "com.hedera.hashgraph.sdk.proto";'),
 
     ("option java_package = \"com.hedera.mirror.api.proto\";",
      "option java_package = \"com.hedera.hashgraph.sdk.proto.mirror\";")
@@ -135,45 +126,24 @@ def main():
 
 
 def ensure_protobufs():
-    if os.path.isdir(PROTO_GIT_PATH):
-        print(">>> Detected existing protobufs")
-    else:
-        print(">>> No protobufs detected")
-        run_command("git", "clone", PROTO_GIT_REMOTE, PROTO_GIT_PATH)
-    os.chdir(PROTO_GIT_PATH)
-    run_command("git", "fetch")
-    checkout_ref = "v0.64.0"
-    print(f">>> Checking out {checkout_ref}")
-    run_command("git", "checkout", checkout_ref)
-    if is_branch(checkout_ref):
-        run_command("git", "pull", "--rebase")
-    go_to_script_dir()
+    if not os.path.isdir(PROTO_GIT_PATH):
+        run_command("git", "init", PROTO_GIT_PATH)
+
+    git = ("git", "-C", PROTO_GIT_PATH)
+    run_command(*git, "fetch", "--depth=1", "--no-tags", PROTO_GIT_REMOTE, PROTO_GIT_REF)
+    resolved_ref = subprocess.check_output(
+        (*git, "rev-parse", "FETCH_HEAD^{commit}"), text=True
+    ).strip()
+    if resolved_ref != PROTO_GIT_REF:
+        sys.exit(f"Expected Consensus Node {PROTO_GIT_REF}, resolved {resolved_ref}")
+    run_command(*git, "sparse-checkout", "set", PROTO_ROOT)
+    run_command(*git, "checkout", "--detach", resolved_ref)
+    print(f">>> Consensus Node schema commit: {resolved_ref}", flush=True)
+
 
 def run_command(*command):
-    print(">>> Executing command `" + cmd_to_str(command) + "`")
-    if subprocess.run(command).returncode != 0:
-        print(">>> Return code was not 0.  Exiting.")
-        exit()
-
-def cmd_to_str(command):
-    s = ""
-    for c in command:
-        s += (c + " ")
-    return s[0:-1]
-
-def is_branch(ref):
-    result = subprocess.run(['git', 'branch', '--list', ref], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    if result.returncode != 0:
-        print(f">>> Error checking for branch {ref}: {result.stderr.decode().strip()}")
-        return False
-    return len(result.stdout.strip()) > 0
-
-def get_latest_tag():
-    result = subprocess.run(['git', '-c', 'versionsort.suffix=-alpha', '-c', 'versionsort.suffix=-beta', '-c', 'versionsort.suffix=-rc', 'tag', '-l', '--sort=version:refname'], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    if result.returncode != 0:
-        print(f">>> Error getting latest tag: {result.stderr.decode().strip()}")
-        return ""
-    return result.stdout.decode().strip().split('\n')[-1]
+    print(">>> Executing " + " ".join(command), flush=True)
+    subprocess.run(command, check=True)
 
 
 def generate_RequestType():
@@ -238,20 +208,31 @@ def clear_dir(dir_path):
 
 
 def generate_modified_protos():
-    do_generate_modified_protos(PROTO_IN_PATH, PROTO_OUT_PATH)
+    proto_root = Path(PROTO_GIT_PATH, PROTO_ROOT)
+    sources = set(Path(PROTO_IN_PATH).rglob("*.proto"))
+    pending = list(sources)
+    while pending:
+        source = pending.pop()
+        for name in re.findall(r'^import (?:public |weak )?"([^"]+)";', source.read_text(), re.M):
+            if name.startswith("google/"):
+                continue
+            dependency = proto_root / name
+            if not dependency.is_file():
+                dependency = proto_root / "services" / name
+            if not dependency.is_file():
+                raise FileNotFoundError(f"{source} imports {name}")
+            if dependency not in sources:
+                sources.add(dependency)
+                pending.append(dependency)
 
-def do_generate_modified_protos(in_path, out_path):
-    for root, dirs, files in os.walk(in_path):
-        for name in files:
-            # for name in os.listdir(in_path):
-            in_file = open(os.path.join(root, name), "r")
-            out_file = open(os.path.join(out_path, name), "w")
-            file_contents_after_proto_replacements = do_replacements(in_file.read(), PROTO_REPLACEMENTS)
-            file_contents_after_proto_import_replacements = do_replacements_proto_imports(file_contents_after_proto_replacements, PROTO_REPLACEMENTS_IMPORTS)
-            out_file.write(file_contents_after_proto_import_replacements)
-            in_file.close()
-            out_file.close()
-
+    by_name = {}
+    for source in sorted(sources):
+        if source.name in by_name:
+            raise ValueError(f"{source} and {by_name[source.name]} have the same proto filename")
+        by_name[source.name] = source
+        contents = do_replacements(source.read_text(), PROTO_REPLACEMENTS)
+        contents = do_replacements_proto_imports(contents, PROTO_REPLACEMENTS_IMPORTS)
+        Path(PROTO_OUT_PATH, source.name).write_text(contents)
 
 
 def premade(name, n):
@@ -331,7 +312,7 @@ def add_to_FreezeType(original_name, cap_snake_name, comment_lines):
 
 
 def replace_last_enum_comma(s):
-    return s[0:-3] + ";\n\n"
+    return s.rstrip().removesuffix(",") + ";\n\n"
 
 
 def finalize_RequestType():
@@ -370,9 +351,10 @@ def generate_comment(comment_lines, tab_count):
 
 
 def generate_enum_line(original_name, cap_snake_name, enum_name, tab_count):
-    return tabs(tab_count) + cap_snake_name + \
-        "(" + enum_name + "." + original_name + "),\n\n"
-
+    prefix = tabs(tab_count) + cap_snake_name + "("
+    value = f"{enum_name}.{original_name}),"
+    separator = "" if len(prefix + value) <= 120 else "\n" + tabs(tab_count + 2)
+    return prefix + separator + value + "\n\n"
 
 def generate_enum(original_name, cap_snake_name, comment_lines, enum_name, tabs_count):
     return generate_comment(comment_lines, tabs_count) + \
@@ -380,8 +362,10 @@ def generate_enum(original_name, cap_snake_name, comment_lines, enum_name, tabs_
 
 
 def generate_valueOf(original_name, cap_snake_name, tabs_count):
-    return tabs(tabs_count) + "case " + original_name + " -> " + cap_snake_name + ";\n"
-
+    prefix = tabs(tabs_count) + f"case {original_name} ->"
+    value = cap_snake_name + ";"
+    separator = " " if len(prefix + " " + value) <= 120 else "\n" + tabs(tabs_count + 1)
+    return prefix + separator + value + "\n"
 
 def generate_toString(original_name, cap_snake_name, tabs_count):
     return tabs(tabs_count) + "case " + cap_snake_name + " -> " + "\"" + cap_snake_name + "\";\n"

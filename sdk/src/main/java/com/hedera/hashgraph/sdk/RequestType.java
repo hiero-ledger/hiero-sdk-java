@@ -544,7 +544,63 @@ public enum RequestType {
     /**
      * Vote on wrapped record migration hash state.
      */
-    MIGRATION_ROOT_HASH_VOTE(HederaFunctionality.MigrationRootHashVote);
+    MIGRATION_ROOT_HASH_VOTE(HederaFunctionality.MigrationRootHashVote),
+
+    /**
+     * Update the local CLPR ledger configuration.
+     */
+    CLPR_UPDATE_LEDGER_CONFIGURATION(HederaFunctionality.ClprUpdateLedgerConfiguration),
+
+    /**
+     * Initiate graceful closure of a CLPR Channel.
+     */
+    CLPR_DELETE_CHANNEL(HederaFunctionality.ClprDeleteChannel),
+
+    /**
+     * Get the current CLPR ledger configuration.
+     */
+    CLPR_GET_LEDGER_CONFIGURATION(HederaFunctionality.ClprGetLedgerConfiguration),
+
+    /**
+     * Submit a bundle of cross-ledger messages from a peer sync.
+     */
+    CLPR_SUBMIT_BUNDLE(HederaFunctionality.ClprSubmitBundle),
+
+    /**
+     * Create a Connector on the CLPR Service.
+     */
+    CLPR_CREATE_CONNECTOR(HederaFunctionality.ClprCreateConnector),
+
+    /**
+     * Remove a Connector from the CLPR Service.
+     */
+    CLPR_DELETE_CONNECTOR(HederaFunctionality.ClprDeleteConnector),
+
+    /**
+     * Self-publish a node's CLPR endpoint into a manifest construction (spec §2.4.1 /
+     * `dev-context/clpr-endpoint-self-publication-design.md`).
+     */
+    CLPR_ENDPOINT_PUBLICATION(HederaFunctionality.ClprEndpointPublication),
+
+    /**
+     * Get the current CLPR endpoint manifest (spec §6.5).
+     */
+    CLPR_GET_ENDPOINT_MANIFEST(HederaFunctionality.ClprGetEndpointManifest),
+
+    /**
+     * (Internal-only) Externalize CLPR singleton maintenance.
+     */
+    CLPR_MAINTENANCE(HederaFunctionality.ClprMaintenance),
+
+    /**
+     * Remove a peer endpoint from a CLPR Channel's cached endpoint manifest.
+     */
+    CLPR_EVICT_PEER_ENDPOINT(HederaFunctionality.ClprEvictPeerEndpoint),
+
+    /**
+     * Create a CLPR channel in a single transaction.
+     */
+    CLPR_CREATE_CHANNEL(HederaFunctionality.ClprCreateChannel);
 
     final HederaFunctionality code;
 
@@ -653,6 +709,17 @@ public enum RequestType {
             case RegisteredNodeUpdate -> REGISTERED_NODE_UPDATE;
             case RegisteredNodeDelete -> REGISTERED_NODE_DELETE;
             case MigrationRootHashVote -> MIGRATION_ROOT_HASH_VOTE;
+            case ClprUpdateLedgerConfiguration -> CLPR_UPDATE_LEDGER_CONFIGURATION;
+            case ClprDeleteChannel -> CLPR_DELETE_CHANNEL;
+            case ClprGetLedgerConfiguration -> CLPR_GET_LEDGER_CONFIGURATION;
+            case ClprSubmitBundle -> CLPR_SUBMIT_BUNDLE;
+            case ClprCreateConnector -> CLPR_CREATE_CONNECTOR;
+            case ClprDeleteConnector -> CLPR_DELETE_CONNECTOR;
+            case ClprEndpointPublication -> CLPR_ENDPOINT_PUBLICATION;
+            case ClprGetEndpointManifest -> CLPR_GET_ENDPOINT_MANIFEST;
+            case ClprMaintenance -> CLPR_MAINTENANCE;
+            case ClprEvictPeerEndpoint -> CLPR_EVICT_PEER_ENDPOINT;
+            case ClprCreateChannel -> CLPR_CREATE_CHANNEL;
             default -> throw new IllegalStateException("(BUG) unhandled HederaFunctionality");
         };
     }
@@ -759,6 +826,17 @@ public enum RequestType {
             case REGISTERED_NODE_UPDATE -> "REGISTERED_NODE_UPDATE";
             case REGISTERED_NODE_DELETE -> "REGISTERED_NODE_DELETE";
             case MIGRATION_ROOT_HASH_VOTE -> "MIGRATION_ROOT_HASH_VOTE";
+            case CLPR_UPDATE_LEDGER_CONFIGURATION -> "CLPR_UPDATE_LEDGER_CONFIGURATION";
+            case CLPR_DELETE_CHANNEL -> "CLPR_DELETE_CHANNEL";
+            case CLPR_GET_LEDGER_CONFIGURATION -> "CLPR_GET_LEDGER_CONFIGURATION";
+            case CLPR_SUBMIT_BUNDLE -> "CLPR_SUBMIT_BUNDLE";
+            case CLPR_CREATE_CONNECTOR -> "CLPR_CREATE_CONNECTOR";
+            case CLPR_DELETE_CONNECTOR -> "CLPR_DELETE_CONNECTOR";
+            case CLPR_ENDPOINT_PUBLICATION -> "CLPR_ENDPOINT_PUBLICATION";
+            case CLPR_GET_ENDPOINT_MANIFEST -> "CLPR_GET_ENDPOINT_MANIFEST";
+            case CLPR_MAINTENANCE -> "CLPR_MAINTENANCE";
+            case CLPR_EVICT_PEER_ENDPOINT -> "CLPR_EVICT_PEER_ENDPOINT";
+            case CLPR_CREATE_CHANNEL -> "CLPR_CREATE_CHANNEL";
         };
     }
 }

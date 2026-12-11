@@ -17,6 +17,14 @@ import com.hedera.hashgraph.tck.methods.sdk.param.account.AccountUpdateParams;
 import com.hedera.hashgraph.tck.methods.sdk.param.account.DeprecatedAccountBalanceQueryParams;
 import com.hedera.hashgraph.tck.methods.sdk.param.account.GetAccountInfoParams;
 import com.hedera.hashgraph.tck.methods.sdk.param.account.MirrorNodeAccountBalanceParams;
+import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprCreateChannelParams;
+import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprCreateConnectorParams;
+import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprDeleteChannelParams;
+import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprDeleteConnectorParams;
+import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprMirrorLookupParams;
+import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprQueryParams;
+import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprSubmitBundleParams;
+import com.hedera.hashgraph.tck.methods.sdk.param.clpr.ClprUpdateLedgerConfigurationParams;
 import com.hedera.hashgraph.tck.methods.sdk.param.contract.ContractByteCodeQueryParams;
 import com.hedera.hashgraph.tck.methods.sdk.param.contract.ContractCallQueryParams;
 import com.hedera.hashgraph.tck.methods.sdk.param.contract.CreateContractParams;
@@ -122,6 +130,16 @@ public final class JSONRPC2ParamRegistry {
                 entry(AddressBookQueryParams.class, toUncheckedFunction(AddressBookQueryParams::parse)),
                 entry(NodeCreateParams.class, toUncheckedFunction(NodeCreateParams::parse)),
                 entry(NodeDeleteParams.class, toUncheckedFunction(NodeDeleteParams::parse)),
+                entry(ClprCreateChannelParams.class, toUncheckedFunction(ClprCreateChannelParams::parse)),
+                entry(ClprDeleteChannelParams.class, toUncheckedFunction(ClprDeleteChannelParams::parse)),
+                entry(ClprSubmitBundleParams.class, toUncheckedFunction(ClprSubmitBundleParams::parse)),
+                entry(ClprCreateConnectorParams.class, toUncheckedFunction(ClprCreateConnectorParams::parse)),
+                entry(ClprDeleteConnectorParams.class, toUncheckedFunction(ClprDeleteConnectorParams::parse)),
+                entry(
+                        ClprUpdateLedgerConfigurationParams.class,
+                        toUncheckedFunction(ClprUpdateLedgerConfigurationParams::parse)),
+                entry(ClprQueryParams.class, toUncheckedFunction(ClprQueryParams::parse)),
+                entry(ClprMirrorLookupParams.class, toUncheckedFunction(ClprMirrorLookupParams::parse)),
                 entry(NodeUpdateParams.class, toUncheckedFunction(NodeUpdateParams::parse)),
                 entry(ScheduleCreateParams.class, toUncheckedFunction(ScheduleCreateParams::parse)),
                 entry(ScheduleDeleteParams.class, toUncheckedFunction(ScheduleDeleteParams::parse)),
