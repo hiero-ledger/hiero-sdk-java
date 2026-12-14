@@ -9,7 +9,7 @@ val mockito = "5.25.0"
 
 dependencies {
     api(platform("org.springframework.boot:spring-boot-dependencies:4.1.2"))
-    api(platform("io.netty:netty-bom:4.2.21.Final"))
+    api(platform("io.netty:netty-bom:4.2.22.Final"))
 }
 
 dependencies.constraints {
