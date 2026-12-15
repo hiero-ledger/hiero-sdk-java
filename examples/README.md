@@ -52,6 +52,14 @@ CLPR is off by default. These examples need a network with `clpr.enabled=true` a
 * [Update the ledger configuration](../examples/src/main/java/com/hedera/hashgraph/sdk/examples/ClprUpdateLedgerConfigurationExample.java)
 * [Channel lifecycle](../examples/src/main/java/com/hedera/hashgraph/sdk/examples/ClprChannelLifecycleExample.java)
 * [Connector lifecycle](../examples/src/main/java/com/hedera/hashgraph/sdk/examples/ClprConnectorLifecycleExample.java)
+* [Send a message or read the queue](src/main/java/com/hedera/hashgraph/sdk/examples/ClprMessageExample.java)
+
+Run `./gradlew :examples:runClprMessage` with the operator, network, active Channel ID, gas limit and a registered
+[ClprSystemContract wrapper](https://github.com/hiero-ledger/hiero-consensus-node/blob/bbd86c90cf4a5bbd209ac89b6caac0b3f06789d0/hedera-node/test-clients/src/main/resources/contract/contracts/ClprSystemContract/ClprSystemContract.sol)
+as `CLPR_CONNECTOR_CONTRACT_ID`. The default `queue` action reads the received and acknowledged counters.
+For a single enqueue, set `CLPR_ACTION=send`, the active Connector ID, peer application address and payload
+as in `.env.sample`. Both calls attach zero value. Check the peer application receipt and acknowledgement
+separately before deleting the Connector.
 
 ### Consensus Service
 

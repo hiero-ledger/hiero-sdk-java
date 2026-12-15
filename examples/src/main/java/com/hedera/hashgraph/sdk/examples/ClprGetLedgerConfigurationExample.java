@@ -14,8 +14,8 @@ import org.bouncycastle.util.encoders.Hex;
 /**
  * How to read the CLPR ledger configuration (HIP-1535).
  * <p>
- * Requires a network with {@code clpr.enabled=true}. This is a paid query: the client looks up the
- * cost and the operator signs the payment, subject to the normal maximum query payment.
+ * Requires a network with {@code clpr.enabled=true}. The client accepts a zero cost on EAP
+ * and applies the normal payment cap on networks that charge for the query.
  * Configuration fields are live; the state proof describes a signed snapshot. An empty proof is a
  * successful read, so retry later if you need proof material.
  */
