@@ -43,13 +43,8 @@ public final class MirrorNodeClprConnectorQuery {
         var expectedConnector = MirrorNodeClprLookup.requiredId(connectorId, "connectorId");
         var channel = MirrorNodeClprLookup.hexId(expectedChannel);
         var connector = MirrorNodeClprLookup.hexId(expectedConnector);
-        var path = "/clpr/channels/" + channel + "/connectors?connector.id=";
-        var row = MirrorNodeClprLookup.fetch(
-                client,
-                path + "eq:" + connector + "&status=eq:ACTIVE",
-                path + connector,
-                "connectors",
-                Status.CLPR_CONNECTOR_NOT_FOUND);
+        var path = "/clpr/channels/" + channel + "/connectors?connector.id=" + connector;
+        var row = MirrorNodeClprLookup.fetch(client, path, "connectors", Status.CLPR_CONNECTOR_NOT_FOUND);
         if (!expectedChannel.equals(MirrorNodeClprLookup.bytes(row, "channel_id"))
                 || !expectedConnector.equals(MirrorNodeClprLookup.bytes(row, "connector_id"))) {
             throw new IllegalStateException("Mirror Node CLPR response has a mismatched Channel or Connector ID");

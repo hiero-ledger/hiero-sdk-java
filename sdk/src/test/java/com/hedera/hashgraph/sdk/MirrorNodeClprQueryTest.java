@@ -26,7 +26,7 @@ class MirrorNodeClprQueryTest {
             "2a28080112240a221220d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a";
 
     @Test
-    void fallsBackToBareChannelIdAndReadsControllerResponse() throws Exception {
+    void usesBareChannelIdAndReadsControllerResponse() throws Exception {
         var body = """
                 {"channels":[{
                   "channel_id":"%s","chain_id":"eip155:1","status":"ACTIVE",
@@ -37,7 +37,7 @@ class MirrorNodeClprQueryTest {
                 }],"links":{"next":null}}
                 """.formatted(CHANNEL);
         var targets = new ArrayList<String>();
-        try (var client = client(targets, response(400, "{}"), response(200, body))) {
+        try (var client = client(targets, response(200, body))) {
             var row = new MirrorNodeClprChannelQuery().setChannelId(bytes32(1)).execute(client);
             assertThat(row.verifierContractId()).isNull();
             assertThat(row.verifierFingerprint()).isNull();
@@ -46,13 +46,13 @@ class MirrorNodeClprQueryTest {
             assertThat(row.createdTimestamp()).isEqualTo(Instant.ofEpochSecond(1726874200L, 1));
             assertThat(row.modifiedTimestamp()).isEqualTo(Instant.ofEpochSecond(1726874345L, 123456789));
         }
-        assertThat(targets).containsExactly(CHANNEL_PATH + "eq:" + CHANNEL, CHANNEL_PATH + CHANNEL);
+        assertThat(targets).containsExactly(CHANNEL_PATH + CHANNEL);
     }
 
     @Test
-    void fallsBackToBareConnectorIdAndDecodesAdminKeyAndStake() throws Exception {
+    void usesBareConnectorIdAndDecodesAdminKeyAndStake() throws Exception {
         var targets = new ArrayList<String>();
-        try (var client = client(targets, response(400, "{}"), response(200, connector(false)))) {
+        try (var client = client(targets, response(200, connector(false)))) {
             var row = connectorQuery().execute(client);
             assertThat(row.adminKey()).isInstanceOf(KeyList.class);
             assertThat(java.util.HexFormat.of().formatHex(row.adminKey().toBytes()))
@@ -61,8 +61,7 @@ class MirrorNodeClprQueryTest {
             assertThat(row.inFlightMessageCount()).isEqualTo(-1L);
             assertThat(row.connectorContractId()).isNull();
         }
-        assertThat(targets)
-                .containsExactly(CONNECTOR_PATH + "eq:" + CONNECTOR + "&status=eq:ACTIVE", CONNECTOR_PATH + CONNECTOR);
+        assertThat(targets).containsExactly(CONNECTOR_PATH + CONNECTOR);
     }
 
     @Test
@@ -84,18 +83,14 @@ class MirrorNodeClprQueryTest {
     }
 
     @Test
-    void badRequestTriggersOnlyOneFallbackAndNotFoundEndpointDoesNotFallback() throws Exception {
-        var badRequests = new ArrayList<String>();
-        try (var client = client(badRequests, response(400, "{}"), response(400, "{}"))) {
-            assertThatThrownBy(() -> connectorQuery().execute(client)).hasMessageContaining("HTTP 400");
+    void surfacesHttpErrorsWithoutRetryingWithDifferentFilters() throws Exception {
+        for (int status : List.of(400, 404)) {
+            var targets = new ArrayList<String>();
+            try (var client = client(targets, response(status, "{}"))) {
+                assertThatThrownBy(() -> connectorQuery().execute(client)).hasMessageContaining("HTTP " + status);
+            }
+            assertThat(targets).containsExactly(CONNECTOR_PATH + CONNECTOR);
         }
-        assertThat(badRequests).hasSize(2);
-
-        var missingEndpoints = new ArrayList<String>();
-        try (var client = client(missingEndpoints, response(404, "{}"))) {
-            assertThatThrownBy(() -> connectorQuery().execute(client)).hasMessageContaining("HTTP 404");
-        }
-        assertThat(missingEndpoints).hasSize(1);
     }
 
     private static MirrorNodeClprConnectorQuery connectorQuery() {

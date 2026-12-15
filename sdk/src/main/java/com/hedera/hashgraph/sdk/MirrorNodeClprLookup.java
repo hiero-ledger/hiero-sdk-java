@@ -21,7 +21,7 @@ final class MirrorNodeClprLookup {
 
     private MirrorNodeClprLookup() {}
 
-    static JsonObject fetch(Client client, String draftPath, String controllerPath, String collection, Status missing)
+    static JsonObject fetch(Client client, String path, String collection, Status missing)
             throws PrecheckStatusException {
         var policy = client.getMirrorNodeHttpConfig().getRetryPolicy();
         if (policy.getRetryableStatusCodes().contains(400)) {
@@ -32,11 +32,7 @@ final class MirrorNodeClprLookup {
         var http = client.newMirrorNodeHttpClient(policy);
         var total = MirrorNodeHttpClient.resolveTotalDeadline(policy, client.getRequestTimeout(), null);
         var deadline = MirrorNodeHttpClient.CallDeadline.startingNow(total);
-        var response = http.get(MirrorNodeRestPath.of(draftPath), Cancellation.none(), deadline);
-        // Current controllers use bare IDs and return a Connector deletion flag in the row.
-        if (response.getStatusCode() == 400) {
-            response = http.get(MirrorNodeRestPath.of(controllerPath), Cancellation.none(), deadline);
-        }
+        var response = http.get(MirrorNodeRestPath.of(path), Cancellation.none(), deadline);
         if (response.getStatusCode() != 200) {
             throw new IllegalStateException("Mirror Node error: HTTP " + response.getStatusCode() + ": "
                     + MirrorNodeErrorMessage.describe(response));

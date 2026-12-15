@@ -29,9 +29,8 @@ public final class MirrorNodeClprChannelQuery {
     public MirrorNodeClprChannel execute(Client client) throws PrecheckStatusException {
         var expectedId = MirrorNodeClprLookup.requiredId(channelId, "channelId");
         var id = MirrorNodeClprLookup.hexId(expectedId);
-        var path = "/clpr/channels?channel.id=";
-        var row = MirrorNodeClprLookup.fetch(
-                client, path + "eq:" + id, path + id, "channels", Status.CLPR_CHANNEL_NOT_FOUND);
+        var path = "/clpr/channels?channel.id=" + id;
+        var row = MirrorNodeClprLookup.fetch(client, path, "channels", Status.CLPR_CHANNEL_NOT_FOUND);
         if (!expectedId.equals(MirrorNodeClprLookup.bytes(row, "channel_id"))) {
             throw new IllegalStateException("Mirror Node CLPR response has a mismatched Channel ID");
         }
