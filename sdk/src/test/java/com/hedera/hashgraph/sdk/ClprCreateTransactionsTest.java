@@ -68,11 +68,36 @@ class ClprCreateTransactionsTest {
                 .allSatisfy(map -> assertThat(map).containsKey(identityKey));
         SnapshotMatcher.expect(original.toString()).toMatchSnapshot();
 
-        var maximum = prepare(connector().setLockedStakeTinybars(-1L)).freeze().sign(TEST_PRIVATE_KEY);
-        var maximumDecoded = (ClprCreateConnectorTransaction) Transaction.fromBytes(maximum.toBytes());
-        assertThat(maximumDecoded.toBytes()).isEqualTo(maximum.toBytes());
-        assertThat(Long.toUnsignedString(maximumDecoded.getLockedStakeTinybars()))
-                .isEqualTo("18446744073709551615");
+        assertThatThrownBy(() -> connector().setLockedStakeTinybars(-1L)).isInstanceOf(IllegalArgumentException.class);
+        var oversized = new ClprCreateConnectorTransaction(TransactionBody.newBuilder()
+                .setClprCreateConnector(connector().build().setLockedStake(-1L))
+                .build());
+        assertThat(Long.toUnsignedString(oversized.getLockedStakeTinybars())).isEqualTo("18446744073709551615");
+        assertThatThrownBy(oversized::validateFields)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("lockedStake");
+    }
+
+    @Test
+    void snapshotsNestedAdminKeys() {
+        var inner = KeyList.of(TEST_PRIVATE_KEY);
+        var keys = KeyList.of(inner);
+        var expected = keys.toBytes();
+        var tx = connector().setAdminKey(keys);
+        inner.clear();
+        assertThat(tx.getAdminKey().toBytes()).isEqualTo(expected);
+        ((KeyList) tx.getAdminKey()).clear();
+        assertThat(tx.build().getAdminKey().toByteArray()).isEqualTo(expected);
+    }
+
+    @Test
+    void rejectsMalformedDecodedIds() {
+        var body = TransactionBody.newBuilder()
+                .setClprCreateConnector(
+                        connector().build().setChannelId(com.google.protobuf.ByteString.copyFrom(new byte[31])))
+                .build();
+        assertThatThrownBy(() -> new ClprCreateConnectorTransaction(body).validateFields())
+                .hasMessageContaining("channelId");
     }
 
     @Test

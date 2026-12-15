@@ -102,6 +102,12 @@ public class ClprUpdateLedgerConfigurationTransaction
     }
 
     @Override
+    void validateFields() {
+        super.validateFields();
+        Objects.requireNonNull(throttles).validateForUpdate();
+    }
+
+    @Override
     void validateChecksums(Client client) throws BadEntityIdException {
         // no-op
     }

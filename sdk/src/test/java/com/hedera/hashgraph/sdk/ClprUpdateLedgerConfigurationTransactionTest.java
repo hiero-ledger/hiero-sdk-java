@@ -61,6 +61,15 @@ class ClprUpdateLedgerConfigurationTransactionTest {
     }
 
     @Test
+    void rejectsDecodedZeroLimitsOnUpdate() throws Exception {
+        var limits = ClprThrottles.fromBytes(new byte[0]);
+        assertThatThrownBy(() -> prepare(new ClprUpdateLedgerConfigurationTransaction().setThrottles(limits))
+                        .freeze())
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("maxMessagesPerBundle");
+    }
+
+    @Test
     void requiresThrottles() {
         assertThatThrownBy(() ->
                         prepare(new ClprUpdateLedgerConfigurationTransaction()).freeze())

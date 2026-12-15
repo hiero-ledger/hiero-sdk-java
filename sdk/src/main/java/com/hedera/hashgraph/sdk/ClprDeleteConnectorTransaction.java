@@ -134,10 +134,10 @@ public class ClprDeleteConnectorTransaction extends ClprTransaction<ClprDeleteCo
     void initFromTransactionBody() {
         var body = sourceTransactionBody.getClprDeleteConnector();
         if (!body.getChannelId().isEmpty()) {
-            channelId = body.getChannelId().toByteArray();
+            channelId = ClprOwnership.decodeBytes32(body.getChannelId(), "channelId");
         }
         if (!body.getConnectorId().isEmpty()) {
-            connectorId = body.getConnectorId().toByteArray();
+            connectorId = ClprOwnership.decodeBytes32(body.getConnectorId(), "connectorId");
         }
         if (body.hasStakeRecipient()) {
             stakeRecipient = AccountId.fromProtobuf(body.getStakeRecipient());

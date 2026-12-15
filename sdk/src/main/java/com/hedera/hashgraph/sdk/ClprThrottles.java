@@ -67,6 +67,19 @@ public final class ClprThrottles {
             long maxSyncBytes,
             long maxLocalEndpoints,
             long maxPeerEndpoints) {
+        var limits = new ClprThrottles(
+                maxMessagesPerBundle,
+                maxMessagePayloadBytes,
+                maxGasPerMessage,
+                maxQueueDepth,
+                maxSyncBytes,
+                maxLocalEndpoints,
+                maxPeerEndpoints);
+        limits.validateForUpdate();
+        return limits;
+    }
+
+    void validateForUpdate() {
         requireUint32("maxMessagesPerBundle", maxMessagesPerBundle, 1);
         requireUint32("maxMessagePayloadBytes", maxMessagePayloadBytes, 1);
         requireUint32("maxQueueDepth", maxQueueDepth, 1);
@@ -81,14 +94,6 @@ public final class ClprThrottles {
         if (Long.compareUnsigned(maxSyncBytes, maxMessagePayloadBytes + SYNC_BYTES_OVERHEAD) < 0) {
             throw new IllegalArgumentException("maxSyncBytes must be at least maxMessagePayloadBytes + 65536");
         }
-        return new ClprThrottles(
-                maxMessagesPerBundle,
-                maxMessagePayloadBytes,
-                maxGasPerMessage,
-                maxQueueDepth,
-                maxSyncBytes,
-                maxLocalEndpoints,
-                maxPeerEndpoints);
     }
 
     private static void requireUint32(String field, long value, long minimum) {

@@ -135,7 +135,7 @@ public class ClprSubmitBundleTransaction extends ClprTransaction<ClprSubmitBundl
     void initFromTransactionBody() {
         var body = sourceTransactionBody.getClprSubmitBundle();
         if (!body.getChannelId().isEmpty()) {
-            channelId = body.getChannelId().toByteArray();
+            channelId = ClprOwnership.decodeBytes32(body.getChannelId(), "channelId");
         }
         bundlePayload = body.getBundlePayload().toByteArray();
         expectedCachedManifestVersion = body.hasExpectedCachedManifestVersion()

@@ -195,14 +195,14 @@ public class ClprCreateChannelTransaction extends ClprTransaction<ClprCreateChan
     void initFromTransactionBody() {
         var body = sourceTransactionBody.getClprCreateChannel();
         if (!body.getChannelId().isEmpty()) {
-            channelId = body.getChannelId().toByteArray();
+            channelId = ClprOwnership.decodeBytes32(body.getChannelId(), "channelId");
         }
         if (body.hasVerifierContract()) {
             verifierContract = ContractId.fromProtobuf(body.getVerifierContract());
         }
         configProofBytes = body.getConfigProofBytes().toByteArray();
         endpointManifestProofBytes = body.getEndpointManifestProofBytes().toByteArray();
-        salt = body.getSalt().isEmpty() ? null : body.getSalt().toByteArray();
+        salt = body.getSalt().isEmpty() ? null : ClprOwnership.decodeBytes32(body.getSalt(), "salt");
         peerVerifier = body.getPeerVerifier().toByteArray();
     }
 

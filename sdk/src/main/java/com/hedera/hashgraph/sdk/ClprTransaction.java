@@ -6,6 +6,7 @@ import com.hedera.hashgraph.sdk.proto.SchedulableTransactionBody;
 import com.hedera.hashgraph.sdk.proto.TransactionBody;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -54,6 +55,14 @@ public abstract class ClprTransaction<T extends ClprTransaction<T>> extends Tran
             validateFields();
         }
         return super.freezeWith(client);
+    }
+
+    @Override
+    public T signWith(PublicKey publicKey, UnaryOperator<byte[]> transactionSigner) {
+        if (isFrozen()) {
+            validateFields();
+        }
+        return super.signWith(publicKey, transactionSigner);
     }
 
     @Override

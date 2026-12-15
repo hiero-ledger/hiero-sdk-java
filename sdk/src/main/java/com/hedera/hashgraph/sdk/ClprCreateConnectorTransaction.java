@@ -25,7 +25,7 @@ public class ClprCreateConnectorTransaction extends ClprTransaction<ClprCreateCo
     private byte @Nullable [] connectorId;
     private byte @Nullable [] salt;
     private @Nullable ContractId connectorContract;
-    private @Nullable Key adminKey;
+    private com.hedera.hashgraph.sdk.proto.@Nullable Key adminKey;
     private long lockedStakeTinybars;
     private @Nullable PublicKey identityKey;
 
@@ -176,7 +176,7 @@ public class ClprCreateConnectorTransaction extends ClprTransaction<ClprCreateCo
      * @return the admin key, or null when it has not been set
      */
     public @Nullable Key getAdminKey() {
-        return adminKey;
+        return adminKey == null ? null : Key.fromProtobufKey(adminKey);
     }
 
     /**
@@ -188,7 +188,8 @@ public class ClprCreateConnectorTransaction extends ClprTransaction<ClprCreateCo
      */
     public ClprCreateConnectorTransaction setAdminKey(Key adminKey) {
         requireNotFrozen();
-        this.adminKey = Objects.requireNonNull(adminKey, "adminKey must not be null");
+        this.adminKey =
+                Objects.requireNonNull(adminKey, "adminKey must not be null").toProtobufKey();
         return this;
     }
 
@@ -221,21 +222,20 @@ public class ClprCreateConnectorTransaction extends ClprTransaction<ClprCreateCo
      * @return {@code this}
      */
     public ClprCreateConnectorTransaction setLockedStake(Hbar lockedStake) {
-        requireNotFrozen();
-        if (lockedStake.toTinybars() < 0) {
-            throw new IllegalArgumentException("lockedStake must be nonnegative");
-        }
         return setLockedStakeTinybars(lockedStake.toTinybars());
     }
 
     /**
-     * Sets the payer-funded stake using all 64 unsigned bits of the protobuf field.
+     * Sets the payer-funded stake in whole tinybars.
      *
-     * @param lockedStakeTinybars the raw uint64 value
+     * @param lockedStakeTinybars a nonnegative amount in the signed Hbar range
      * @return {@code this}
      */
     public ClprCreateConnectorTransaction setLockedStakeTinybars(long lockedStakeTinybars) {
         requireNotFrozen();
+        if (lockedStakeTinybars < 0) {
+            throw new IllegalArgumentException("lockedStake must be nonnegative");
+        }
         this.lockedStakeTinybars = lockedStakeTinybars;
         return this;
     }
@@ -255,7 +255,7 @@ public class ClprCreateConnectorTransaction extends ClprTransaction<ClprCreateCo
             builder.setConnectorContract(connectorContract.toProtobuf());
         }
         if (adminKey != null) {
-            builder.setAdminKey(adminKey.toProtobufKey());
+            builder.setAdminKey(adminKey);
         }
         if (identityKey != null) {
             builder.setIdentityKey(identityKey.toProtobufKey());
@@ -266,19 +266,19 @@ public class ClprCreateConnectorTransaction extends ClprTransaction<ClprCreateCo
     void initFromTransactionBody() {
         var body = sourceTransactionBody.getClprCreateConnector();
         if (!body.getChannelId().isEmpty()) {
-            channelId = body.getChannelId().toByteArray();
+            channelId = ClprOwnership.decodeBytes32(body.getChannelId(), "channelId");
         }
         if (!body.getConnectorId().isEmpty()) {
-            connectorId = body.getConnectorId().toByteArray();
+            connectorId = ClprOwnership.decodeBytes32(body.getConnectorId(), "connectorId");
         }
         if (!body.getSalt().isEmpty()) {
-            salt = body.getSalt().toByteArray();
+            salt = ClprOwnership.decodeBytes32(body.getSalt(), "salt");
         }
         if (body.hasConnectorContract()) {
             connectorContract = ContractId.fromProtobuf(body.getConnectorContract());
         }
-        if (body.hasAdminKey()) {
-            adminKey = Key.fromProtobufKey(body.getAdminKey());
+        if (body.hasAdminKey() && Key.fromProtobufKey(body.getAdminKey()) != null) {
+            adminKey = body.getAdminKey();
         }
         lockedStakeTinybars = body.getLockedStake();
         if (body.hasIdentityKey() && Key.fromProtobufKey(body.getIdentityKey()) instanceof PublicKey key) {
@@ -301,6 +301,9 @@ public class ClprCreateConnectorTransaction extends ClprTransaction<ClprCreateCo
     @Override
     void validateFields() {
         super.validateFields();
+        if (lockedStakeTinybars < 0) {
+            throw new IllegalStateException("lockedStake exceeds the signed Hbar range");
+        }
         var expectedId = computeConnectorId(Objects.requireNonNull(identityKey), Objects.requireNonNull(salt));
         if (!Arrays.equals(expectedId, connectorId)) {
             throw new IllegalStateException("connectorId must match the identity key and salt");

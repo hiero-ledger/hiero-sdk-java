@@ -140,7 +140,7 @@ public class ClprService extends AbstractJSONRPC2Service {
             tx.setAdminKey(key instanceof PrivateKey privateKey ? privateKey.getPublicKey() : key);
         }
         if (params.lockedStake().isPresent()) {
-            tx.setLockedStakeTinybars(uint64(params.lockedStake().get(), "lockedStake"));
+            tx.setLockedStake(tinybarAmount(params.lockedStake().get(), "lockedStake"));
         }
         if (params.identityKey().isPresent()) {
             if (!(parseKey(params.identityKey().get()) instanceof PublicKey identityKey)) {
@@ -259,11 +259,7 @@ public class ClprService extends AbstractJSONRPC2Service {
                 .setChannelId(HexFormat.of().parseHex(params.channelId().orElseThrow()))
                 .setConnectorId(HexFormat.of().parseHex(params.connectorId().orElseThrow()));
         var row = query.execute(sdkService.getClient(params.sessionId()));
-        var key = row.adminKey() instanceof PublicKey publicKey
-                ? new ClprMirrorAdminKey(
-                        publicKey.isECDSA() ? "ECDSA_SECP256K1" : "ED25519", encode(publicKey.toBytesRaw()))
-                : new ClprMirrorAdminKey(
-                        "ProtobufEncoded", encode(row.adminKey().toBytes()));
+        var key = new ClprMirrorAdminKey("ProtobufEncoded", encode(row.adminKeyBytes()));
         return new ClprMirrorConnectorResponse(
                 encode(row.connectorId().toByteArray()),
                 encode(row.channelId().toByteArray()),
@@ -316,14 +312,14 @@ public class ClprService extends AbstractJSONRPC2Service {
 
     private static void applyQueryPayment(Query<?, ?> query, ClprQueryParams params) throws Exception {
         if (params.queryPayment().isPresent()) {
-            query.setQueryPayment(queryPayment(params.queryPayment().get(), "queryPayment"));
+            query.setQueryPayment(tinybarAmount(params.queryPayment().get(), "queryPayment"));
         }
         if (params.maxQueryPayment().isPresent()) {
-            query.setMaxQueryPayment(queryPayment(params.maxQueryPayment().get(), "maxQueryPayment"));
+            query.setMaxQueryPayment(tinybarAmount(params.maxQueryPayment().get(), "maxQueryPayment"));
         }
     }
 
-    private static Hbar queryPayment(String value, String name) throws InvalidJSONRPC2RequestException {
+    private static Hbar tinybarAmount(String value, String name) throws InvalidJSONRPC2RequestException {
         var tinybars = uint64(value, name);
         if (tinybars < 0) {
             throw new InvalidJSONRPC2RequestException(name + " exceeds the signed tinybar range");

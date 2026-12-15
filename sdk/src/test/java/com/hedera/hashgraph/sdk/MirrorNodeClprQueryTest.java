@@ -55,6 +55,7 @@ class MirrorNodeClprQueryTest {
         try (var client = client(targets, response(200, connector(false)))) {
             var row = connectorQuery().execute(client);
             assertThat(row.adminKey()).isInstanceOf(KeyList.class);
+            ((KeyList) row.adminKey()).clear();
             assertThat(java.util.HexFormat.of().formatHex(row.adminKey().toBytes()))
                     .isEqualTo(ADMIN_KEY);
             assertThat(row.lockedStake().toTinybars()).isEqualTo(Long.MAX_VALUE);
@@ -62,6 +63,18 @@ class MirrorNodeClprQueryTest {
             assertThat(row.connectorContractId()).isNull();
         }
         assertThat(targets).containsExactly(CONNECTOR_PATH + CONNECTOR);
+    }
+
+    @Test
+    void preservesSimpleAdminKeyProtobufEncoding() throws Exception {
+        var key = ClprTestSupport.TEST_PRIVATE_KEY.getPublicKey();
+        var wire = key.toProtobufKey().toByteArray();
+        var json = connector(false).replace(ADMIN_KEY, java.util.HexFormat.of().formatHex(wire));
+        try (var client = client(new ArrayList<>(), response(200, json))) {
+            var row = connectorQuery().execute(client);
+            assertThat(row.adminKey()).isEqualTo(key);
+            assertThat(row.adminKeyBytes()).isEqualTo(wire);
+        }
     }
 
     @Test

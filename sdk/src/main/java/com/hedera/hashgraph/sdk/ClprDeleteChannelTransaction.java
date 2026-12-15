@@ -111,10 +111,10 @@ public class ClprDeleteChannelTransaction extends ClprTransaction<ClprDeleteChan
     void initFromTransactionBody() {
         var body = sourceTransactionBody.getClprDeleteChannel();
         if (!body.getChannelId().isEmpty()) {
-            channelId = body.getChannelId().toByteArray();
+            channelId = ClprOwnership.decodeBytes32(body.getChannelId(), "channelId");
         }
         if (!body.getOwnershipCommitment().isEmpty()) {
-            ownershipCommitment = body.getOwnershipCommitment().toByteArray();
+            ownershipCommitment = ClprOwnership.decodeBytes32(body.getOwnershipCommitment(), "ownershipCommitment");
         }
     }
 

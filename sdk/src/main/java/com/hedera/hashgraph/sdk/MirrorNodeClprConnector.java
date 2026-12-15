@@ -14,7 +14,7 @@ public final class MirrorNodeClprConnector {
     private final ByteString channelId;
     private final ByteString connectorId;
     private final @Nullable ContractId connectorContractId;
-    private final Key adminKey;
+    private final com.hedera.hashgraph.sdk.proto.Key adminKey;
     private final Hbar lockedStake;
     private final long inFlightMessageCount;
     private final long slashCount;
@@ -44,7 +44,7 @@ public final class MirrorNodeClprConnector {
         this.channelId = channelId;
         this.connectorId = connectorId;
         this.connectorContractId = connectorContractId;
-        this.adminKey = adminKey;
+        this.adminKey = adminKey.toProtobufKey();
         this.lockedStake = lockedStake;
         this.inFlightMessageCount = inFlightMessageCount;
         this.slashCount = slashCount;
@@ -68,7 +68,12 @@ public final class MirrorNodeClprConnector {
 
     /** @return the administrative key */
     public Key adminKey() {
-        return adminKey;
+        return Objects.requireNonNull(Key.fromProtobufKey(adminKey));
+    }
+
+    /** @return the complete protobuf key, including its type and any nested keys */
+    public byte[] adminKeyBytes() {
+        return adminKey.toByteArray();
     }
 
     /** @return the payer-funded stake */
@@ -127,7 +132,7 @@ public final class MirrorNodeClprConnector {
         return "MirrorNodeClprConnector[channelId=" + channelId
                 + ", connectorId=" + connectorId
                 + ", connectorContractId=" + connectorContractId
-                + ", adminKey=" + adminKey
+                + ", adminKey=" + adminKey()
                 + ", lockedStake=" + lockedStake
                 + ", inFlightMessageCount=" + inFlightMessageCount
                 + ", slashCount=" + slashCount
