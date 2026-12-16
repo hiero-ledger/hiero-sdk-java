@@ -30,6 +30,7 @@ val sdkSrcMainJava =
 val sdkSrcMainResources = layout.projectDirectory.dir("../sdk/src/main/resources")
 
 tasks.generateProto {
+    mustRunAfter(":sdk:updateProto")
     addIncludeDir(files(sdkSrcMainProto))
     addSourceDirs(files(sdkSrcMainProto))
 }
