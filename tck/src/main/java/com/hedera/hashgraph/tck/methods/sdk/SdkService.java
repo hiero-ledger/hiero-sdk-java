@@ -11,11 +11,13 @@ import com.hedera.hashgraph.tck.methods.sdk.param.BaseParams;
 import com.hedera.hashgraph.tck.methods.sdk.param.PingParams;
 import com.hedera.hashgraph.tck.methods.sdk.param.SetupParams;
 import com.hedera.hashgraph.tck.methods.sdk.response.SetupResponse;
+import com.hedera.hashgraph.tck.util.MirrorNodeRestUrlTransport;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.Executors;
@@ -33,6 +35,9 @@ public class SdkService extends AbstractJSONRPC2Service {
 
     @JSONRPC2Method("setup")
     public SetupResponse setup(final SetupParams params) throws Exception {
+        // Validate before any client or executor exists, so a rejected setup leaves nothing open.
+        Optional<String> mirrorRestBaseUrl = params.mirrorNodeRestUrl().map(MirrorNodeRestUrlTransport::parseBaseUrl);
+
         var clientExecutor = Executors.newFixedThreadPool(16);
         String clientType;
         if (params.nodeIp().isPresent()
@@ -56,6 +61,7 @@ public class SdkService extends AbstractJSONRPC2Service {
         Client client = getClient(params.sessionId());
         client.setOperator(
                 AccountId.fromString(params.operatorAccountId()), PrivateKey.fromString(params.operatorPrivateKey()));
+        mirrorRestBaseUrl.ifPresent(baseUrl -> MirrorNodeRestUrlTransport.apply(client, baseUrl));
         return new SetupResponse("Successfully setup " + clientType + " client.");
     }
 
@@ -71,6 +77,7 @@ public class SdkService extends AbstractJSONRPC2Service {
     public SetupResponse reset(final BaseParams params) throws Exception {
         Client client = clients.remove(params.sessionId());
         if (client != null) {
+            MirrorNodeRestUrlTransport.close(client);
             client.close();
         }
         return new SetupResponse("");
@@ -95,6 +102,7 @@ public class SdkService extends AbstractJSONRPC2Service {
     private void registerClient(String sessionId, Client client) throws TimeoutException {
         Client existing = clients.put(sessionId, client);
         if (existing != null) {
+            MirrorNodeRestUrlTransport.close(existing);
             existing.close();
         }
     }

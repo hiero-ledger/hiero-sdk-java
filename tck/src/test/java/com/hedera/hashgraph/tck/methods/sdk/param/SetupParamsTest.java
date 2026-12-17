@@ -19,6 +19,7 @@ class SetupParamsTest {
         jrpcParams.put("nodeIp", "testNodeIp");
         jrpcParams.put("nodeAccountId", "testNodeAccountId");
         jrpcParams.put("mirrorNetworkIp", "testMirrorNetworkIp");
+        jrpcParams.put("mirrorNodeRestUrl", "http://127.0.0.1:43123/api/v1");
         jrpcParams.put("sessionId", "session-setup");
 
         // When
@@ -30,5 +31,6 @@ class SetupParamsTest {
         assertEquals(Optional.of("testNodeIp"), result.nodeIp());
         assertEquals(Optional.of("testNodeAccountId"), result.nodeAccountId());
         assertEquals(Optional.of("testMirrorNetworkIp"), result.mirrorNetworkIp());
+        assertEquals(Optional.of("http://127.0.0.1:43123/api/v1"), result.mirrorNodeRestUrl());
     }
 }
