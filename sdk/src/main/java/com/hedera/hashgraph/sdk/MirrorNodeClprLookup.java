@@ -7,10 +7,11 @@ import com.google.protobuf.ByteString;
 import com.google.protobuf.InvalidProtocolBufferException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.regex.Pattern;
+import org.bouncycastle.util.encoders.DecoderException;
+import org.bouncycastle.util.encoders.Hex;
 import org.jspecify.annotations.Nullable;
 
 /** Shared REST response handling for exact CLPR lookups. */
@@ -81,7 +82,7 @@ final class MirrorNodeClprLookup {
         if (!HEX_BYTES.matcher(value).matches()) {
             throw new IllegalStateException("Invalid Mirror Node CLPR hex field " + name);
         }
-        return ByteString.copyFrom(HexFormat.of().parseHex(value.substring(2)));
+        return ByteString.copyFrom(Hex.decode(value.substring(2)));
     }
 
     static @Nullable ContractId contract(JsonObject row, String name) {
@@ -114,11 +115,10 @@ final class MirrorNodeClprLookup {
             return switch (required(key, "_type").toUpperCase(Locale.ROOT)) {
                 case "ED25519" -> PublicKey.fromStringED25519(value);
                 case "ECDSA_SECP256K1" -> PublicKey.fromStringECDSA(value);
-                case "PROTOBUFENCODED" ->
-                    Objects.requireNonNull(Key.fromBytes(HexFormat.of().parseHex(value)));
+                case "PROTOBUFENCODED" -> Objects.requireNonNull(Key.fromBytes(Hex.decode(value)));
                 default -> throw new IllegalStateException("Unknown Mirror Node CLPR admin key type");
             };
-        } catch (IllegalArgumentException | InvalidProtocolBufferException e) {
+        } catch (IllegalArgumentException | DecoderException | InvalidProtocolBufferException e) {
             throw new IllegalStateException("Invalid Mirror Node CLPR admin key", e);
         }
     }
@@ -131,6 +131,6 @@ final class MirrorNodeClprLookup {
     }
 
     static String hexId(ByteString id) {
-        return "0x" + HexFormat.of().formatHex(id.toByteArray());
+        return "0x" + Hex.toHexString(id.toByteArray());
     }
 }

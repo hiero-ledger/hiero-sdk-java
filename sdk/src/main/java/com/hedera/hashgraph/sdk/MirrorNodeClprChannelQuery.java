@@ -37,7 +37,7 @@ public final class MirrorNodeClprChannelQuery {
         return new MirrorNodeClprChannel(
                 expectedId,
                 MirrorNodeClprLookup.required(row, "chain_id"),
-                MirrorNodeClprChannel.ChannelStatus.valueOf(MirrorNodeClprLookup.required(row, "status")),
+                channelStatus(MirrorNodeClprLookup.required(row, "status")),
                 MirrorNodeClprLookup.contract(row, "verifier_contract_id"),
                 MirrorNodeClprLookup.bytes(row, "verifier_fingerprint"),
                 MirrorNodeClprLookup.bytes(row, "trust_anchor_id"),
@@ -46,5 +46,14 @@ public final class MirrorNodeClprChannelQuery {
                 MirrorNodeClprLookup.uint64(row, "received_message_id"),
                 MirrorNodeClprLookup.timestamp(row, "created_timestamp"),
                 MirrorNodeClprLookup.timestamp(row.getAsJsonObject("timestamp"), "from"));
+    }
+
+    // A status added after this SDK release maps to UNKNOWN instead of failing the lookup.
+    private static MirrorNodeClprChannel.ChannelStatus channelStatus(String status) {
+        try {
+            return MirrorNodeClprChannel.ChannelStatus.valueOf(status);
+        } catch (IllegalArgumentException e) {
+            return MirrorNodeClprChannel.ChannelStatus.UNKNOWN;
+        }
     }
 }

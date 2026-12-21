@@ -50,6 +50,31 @@ class MirrorNodeClprQueryTest {
     }
 
     @Test
+    void mapsUnrecognizedChannelStatusToUnknown() throws Exception {
+        var body = """
+                {"channels":[{
+                  "channel_id":"%s","chain_id":"eip155:1","status":"PENDING",
+                  "next_message_id":0,"acked_message_id":0,"received_message_id":0,
+                  "created_timestamp":"1726874200.000000001","timestamp":{"from":"1726874345.123456789"}
+                }]}
+                """.formatted(CHANNEL);
+        try (var client = client(new ArrayList<>(), response(200, body))) {
+            var row = new MirrorNodeClprChannelQuery().setChannelId(bytes32(1)).execute(client);
+            assertThat(row.status()).isEqualTo(MirrorNodeClprChannel.ChannelStatus.UNKNOWN);
+        }
+    }
+
+    @Test
+    void rejectsMalformedProtobufAdminKeyHex() throws Exception {
+        var json = connector(false).replace(ADMIN_KEY, ADMIN_KEY.substring(1));
+        try (var client = client(new ArrayList<>(), response(200, json))) {
+            assertThatThrownBy(() -> connectorQuery().execute(client))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Invalid Mirror Node CLPR admin key");
+        }
+    }
+
+    @Test
     void usesBareConnectorIdAndDecodesAdminKeyAndStake() throws Exception {
         var targets = new ArrayList<String>();
         try (var client = client(targets, response(200, connector(false)))) {
