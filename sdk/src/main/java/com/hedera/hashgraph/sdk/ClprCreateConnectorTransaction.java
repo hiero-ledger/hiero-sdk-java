@@ -9,9 +9,12 @@ import com.hedera.hashgraph.sdk.proto.TransactionBody;
 import com.hedera.hashgraph.sdk.proto.TransactionResponse;
 import io.grpc.MethodDescriptor;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -184,13 +187,43 @@ public class ClprCreateConnectorTransaction extends ClprTransaction<ClprCreateCo
      * Supports every SDK key, including threshold keys and key lists.
      *
      * @param adminKey the admin key
+     * @throws IllegalArgumentException if a key list, threshold or contract ID is invalid
      * @return {@code this}
      */
     public ClprCreateConnectorTransaction setAdminKey(Key adminKey) {
         requireNotFrozen();
-        this.adminKey =
-                Objects.requireNonNull(adminKey, "adminKey must not be null").toProtobufKey();
+        Objects.requireNonNull(adminKey, "adminKey must not be null");
+        validateAdminKey(adminKey);
+        this.adminKey = adminKey.toProtobufKey();
         return this;
+    }
+
+    private static void validateAdminKey(@Nullable Key key) {
+        validateAdminKey(key, Collections.newSetFromMap(new IdentityHashMap<>()));
+    }
+
+    private static void validateAdminKey(@Nullable Key key, Set<KeyList> path) {
+        if (key == null) {
+            throw new IllegalArgumentException("adminKey contains a missing key");
+        }
+        if (key instanceof ContractId id) {
+            if (id.evmAddress == null ? id.num <= 0 : id.evmAddress.length != 20) {
+                throw new IllegalArgumentException("adminKey contains an invalid contract ID");
+            }
+        } else if (key instanceof KeyList list) {
+            if (list.isEmpty() || !path.add(list)) {
+                throw new IllegalArgumentException("adminKey contains an empty or cyclic list");
+            }
+            var threshold = list.getThreshold();
+            if (threshold != null && (threshold < 1 || threshold > list.size())) {
+                throw new IllegalArgumentException("adminKey contains an invalid threshold");
+            }
+            for (var child : list) {
+                validateAdminKey(child, path);
+            }
+            // Shared sublists are valid when they do not form a cycle.
+            path.remove(list);
+        }
     }
 
     /**
@@ -277,7 +310,8 @@ public class ClprCreateConnectorTransaction extends ClprTransaction<ClprCreateCo
         if (body.hasConnectorContract()) {
             connectorContract = ContractId.fromProtobuf(body.getConnectorContract());
         }
-        if (body.hasAdminKey() && Key.fromProtobufKey(body.getAdminKey()) != null) {
+        if (body.hasAdminKey()) {
+            validateAdminKey(Key.fromProtobufKey(body.getAdminKey()));
             adminKey = body.getAdminKey();
         }
         lockedStakeTinybars = body.getLockedStake();

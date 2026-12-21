@@ -79,6 +79,58 @@ class ClprCreateTransactionsTest {
     }
 
     @Test
+    void rejectsInvalidAdminKeysWithoutReplacingThePreviousKey() {
+        var transaction = connector().setAdminKey(CONTRACT);
+        var zero = KeyList.withThreshold(0);
+        zero.add(CONTRACT);
+        var tooMany = KeyList.withThreshold(2);
+        tooMany.add(CONTRACT);
+        var cycle = new KeyList();
+        cycle.add(cycle);
+        for (Key key : new Key[] {
+            new KeyList(), KeyList.of(new KeyList()), zero, tooMany, new ContractId(0), new DelegateContractId(0), cycle
+        }) {
+            assertThatThrownBy(() -> transaction.setAdminKey(key))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("adminKey");
+            assertThat(transaction.getAdminKey()).isEqualTo(CONTRACT);
+        }
+    }
+
+    @Test
+    void rejectsInvalidAdminKeysOnDecode() {
+        var tooMany = KeyList.withThreshold(2);
+        tooMany.add(CONTRACT);
+        var malformed = com.hedera.hashgraph.sdk.proto.Key.newBuilder()
+                .setContractID(com.hedera.hashgraph.sdk.proto.ContractID.newBuilder()
+                        .setEvmAddress(com.google.protobuf.ByteString.copyFrom(new byte[19])))
+                .build();
+        for (var key : new com.hedera.hashgraph.sdk.proto.Key[] {
+            KeyList.of(new KeyList()).toProtobufKey(), tooMany.toProtobufKey(), malformed
+        }) {
+            var body = TransactionBody.newBuilder()
+                    .setClprCreateConnector(connector().build().setAdminKey(key))
+                    .build();
+            assertThatThrownBy(() -> new ClprCreateConnectorTransaction(body))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("adminKey");
+        }
+    }
+
+    @Test
+    void acceptsSharedAdminKeyListsAndValidThresholds() {
+        var shared = KeyList.of(CONTRACT);
+        var key = KeyList.withThreshold(2);
+        key.add(shared);
+        key.add(shared);
+        var body = TransactionBody.newBuilder()
+                .setClprCreateConnector(connector().setAdminKey(key).build())
+                .build();
+        assertThat(new ClprCreateConnectorTransaction(body).getAdminKey().toBytes())
+                .isEqualTo(key.toBytes());
+    }
+
+    @Test
     void snapshotsNestedAdminKeys() {
         var inner = KeyList.of(TEST_PRIVATE_KEY);
         var keys = KeyList.of(inner);
