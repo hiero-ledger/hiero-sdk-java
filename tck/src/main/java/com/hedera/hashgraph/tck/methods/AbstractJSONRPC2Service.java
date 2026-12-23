@@ -88,6 +88,9 @@ public abstract class AbstractJSONRPC2Service implements RequestHandler {
 
             ErrorData errorData;
 
+            if (targetException instanceof JSONRPC2Error error) {
+                return new JSONRPC2Response(error, req.getID());
+            }
             if (targetException instanceof PrecheckStatusException precheckStatusException) {
                 errorData = new ErrorData(precheckStatusException.status, precheckStatusException.getMessage());
             } else if (targetException instanceof ReceiptStatusException receiptStatusException) {

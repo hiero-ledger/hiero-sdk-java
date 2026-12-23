@@ -6,6 +6,7 @@ import static java.util.Map.entry;
 import com.hedera.hashgraph.tck.exception.InvalidJSONRPC2ParamsException;
 import com.hedera.hashgraph.tck.methods.sdk.param.BaseParams;
 import com.hedera.hashgraph.tck.methods.sdk.param.CustomFee;
+import com.hedera.hashgraph.tck.methods.sdk.param.FeeEstimateQueryParams;
 import com.hedera.hashgraph.tck.methods.sdk.param.GenerateKeyParams;
 import com.hedera.hashgraph.tck.methods.sdk.param.PingParams;
 import com.hedera.hashgraph.tck.methods.sdk.param.SetupParams;
@@ -93,6 +94,7 @@ public final class JSONRPC2ParamRegistry {
                 entry(BaseParams.class, toUncheckedFunction(BaseParams::parse)),
                 entry(SetupParams.class, toUncheckedFunction(SetupParams::parse)),
                 entry(GenerateKeyParams.class, toUncheckedFunction(GenerateKeyParams::parse)),
+                entry(FeeEstimateQueryParams.class, toUncheckedFunction(FeeEstimateQueryParams::parse)),
                 entry(PingParams.class, toUncheckedFunction(PingParams::parse)),
                 entry(TransactionReceiptQueryParams.class, toUncheckedFunction(TransactionReceiptQueryParams::parse)),
                 entry(CustomFee.class, toUncheckedFunction(CustomFee::parse)),
