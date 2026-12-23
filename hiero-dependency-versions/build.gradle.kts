@@ -9,7 +9,7 @@ val mockito = "5.25.0"
 
 dependencies {
     api(platform("org.springframework.boot:spring-boot-dependencies:4.1.2"))
-    api(platform("io.netty:netty-bom:4.2.21.Final"))
+    api(platform("io.netty:netty-bom:4.2.22.Final"))
 }
 
 dependencies.constraints {
@@ -32,7 +32,7 @@ dependencies.constraints {
     api("org.slf4j:slf4j-api:$slf4j") { because("org.slf4j") }
 
     // Testing
-    api("com.fasterxml.jackson.core:jackson-core:2.23.0") { because("com.fasterxml.jackson.core") }
+    api("com.fasterxml.jackson.core:jackson-core:2.23.1") { because("com.fasterxml.jackson.core") }
     api("com.google.guava:guava:33.8.0-android") { because("com.google.common") }
     api("io.github.json-snapshot:json-snapshot:1.0.17") { because("json.snapshot") }
     api("org.apache.commons:commons-lang3:3.22.0") { because("org.apache.commons.lang3") }
@@ -48,11 +48,11 @@ dependencies.constraints {
 
     // Temporary override due to SNYK-JAVA-ORGAPACHETOMCATEMBED-16643259
     // TO BE removed when spring-boot-dependencies gets updated
-    api("org.apache.tomcat.embed:tomcat-embed-core:11.0.29")
+    api("org.apache.tomcat.embed:tomcat-embed-core:11.0.30")
     api("org.springframework:spring-webmvc:7.1.0")
-    api("org.springframework:spring-context:7.1.0")
-    api("org.springframework:spring-web:7.1.0")
-    api("ch.qos.logback:logback-core:1.6.8")
+    api("org.springframework:spring-context:7.1.1")
+    api("org.springframework:spring-web:7.1.1")
+    api("ch.qos.logback:logback-core:1.6.10")
 
     tasks.checkVersionConsistency {
         // Versions of additional tools that are not part of the product or test module paths
