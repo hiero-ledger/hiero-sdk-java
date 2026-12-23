@@ -56,6 +56,7 @@ class SdkServiceTest {
                 Optional.of("127.0.0.1:35211"),
                 Optional.of("0.0.3"),
                 Optional.of("http://127.0.0.1:38081"),
+                Optional.empty(),
                 sessionId);
 
         // When
@@ -75,7 +76,13 @@ class SdkServiceTest {
         var initialKey = PrivateKey.generateED25519();
         var sessionId = "session-set-operator";
         SetupParams setupParams = new SetupParams(
-                "0.0.2", initialKey.toString(), Optional.empty(), Optional.empty(), Optional.empty(), sessionId);
+                "0.0.2",
+                initialKey.toString(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                sessionId);
 
         sdkService.setup(setupParams);
 
@@ -84,6 +91,7 @@ class SdkServiceTest {
         SetupParams setOperatorParams = new SetupParams(
                 newOperatorAccountId.toString(),
                 newOperatorKey.toString(),
+                Optional.empty(),
                 Optional.empty(),
                 Optional.empty(),
                 Optional.empty(),
@@ -108,6 +116,7 @@ class SdkServiceTest {
                 Optional.of("nodeIp"),
                 Optional.of("3asdf"),
                 Optional.of("127.0.0.1:35211"),
+                Optional.empty(),
                 "session-2");
 
         // then

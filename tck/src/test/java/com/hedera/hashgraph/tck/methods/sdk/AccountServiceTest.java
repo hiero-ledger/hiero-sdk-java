@@ -30,6 +30,7 @@ class AccountServiceTest {
                 Optional.of("127.0.0.1:1"),
                 Optional.of("0.0.3"),
                 Optional.of("127.0.0.1:5600"),
+                Optional.empty(),
                 sessionId));
         sdkService.getClient(sessionId).setMaxAttempts(1).setRequestTimeout(Duration.ofSeconds(1));
 
