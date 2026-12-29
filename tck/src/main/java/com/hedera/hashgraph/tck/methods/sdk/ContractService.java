@@ -79,10 +79,8 @@ public class ContractService extends AbstractJSONRPC2Service {
                 Hex.toHexString(result.asBytes()));
     }
 
-    @JSONRPC2Method("createContract")
-    public ContractResponse createContract(final CreateContractParams params) throws Exception {
+    static ContractCreateTransaction buildCreateContract(CreateContractParams params) {
         ContractCreateTransaction transaction = new ContractCreateTransaction().setGrpcDeadline(DEFAULT_GRPC_DEADLINE);
-        Client client = sdkService.getClient(params.sessionId());
 
         params.adminKey().ifPresent(key -> {
             try {
@@ -121,6 +119,13 @@ public class ContractService extends AbstractJSONRPC2Service {
 
         params.constructorParameters().ifPresent(hex -> transaction.setConstructorParameters(Hex.decode(hex)));
 
+        return transaction;
+    }
+
+    @JSONRPC2Method("createContract")
+    public ContractResponse createContract(final CreateContractParams params) throws Exception {
+        Client client = sdkService.getClient(params.sessionId());
+        var transaction = buildCreateContract(params);
         params.commonTransactionParams().ifPresent(common -> common.fillOutTransaction(transaction, client));
 
         TransactionReceipt receipt = transaction.execute(client).getReceipt(client);
