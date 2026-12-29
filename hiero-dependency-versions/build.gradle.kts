@@ -3,7 +3,7 @@ group = "org.hiero"
 
 val bouncycastle = "1.87"
 val grpc = "1.86.0"
-val protobuf = "4.36.2"
+val protobuf = "4.37.0"
 val slf4j = "2.0.20"
 val mockito = "5.25.0"
 
